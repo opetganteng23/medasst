@@ -1,0 +1,8 @@
+[00:02] S0: Ibu Siti Rahmawati ya, saya cek dulu tensinya.
+[00:15] S0: Tensi 120 per 80, nadi 92, suhu 38,4, napas 20, saturasi 98 persen.
+[00:24] S0: Berat badan 56 kilo, tinggi 158.
+[00:30] S1: Saya demam sudah tiga hari, Sus, tenggorokan sakit kalau menelan.
+[00:36] S0: Ada alergi obat, Bu?
+[00:38] S1: Tidak ada, Sus.
+[00:41] S0: Nyerinya kalau skala satu sampai sepuluh berapa?
+[00:44] S1: Mungkin lima.

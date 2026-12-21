@@ -1,0 +1,16 @@
+{
+  "tekanan_darah": {"label": "Tekanan darah", "nilai": "120/80 mmHg", "bukti": "Tensi 120 per 80", "waktu": "00:15", "perlu_konfirmasi": false},
+  "nadi": {"label": "Nadi", "nilai": "92 x/menit", "bukti": "nadi 92", "waktu": "00:15", "perlu_konfirmasi": false},
+  "suhu": {"label": "Suhu", "nilai": "38,4 °C", "bukti": "suhu 38,4", "waktu": "00:15", "perlu_konfirmasi": false},
+  "laju_napas": {"label": "Laju napas", "nilai": "20 x/menit", "bukti": "napas 20", "waktu": "00:15", "perlu_konfirmasi": false},
+  "saturasi_o2": {"label": "SpO2", "nilai": "98%", "bukti": "saturasi 98 persen", "waktu": "00:15", "perlu_konfirmasi": false},
+  "berat_badan": {"label": "Berat badan", "nilai": "56 kg", "bukti": "Berat badan 56 kilo", "waktu": "00:24", "perlu_konfirmasi": false},
+  "tinggi_badan": {"label": "Tinggi badan", "nilai": "158 cm", "bukti": "tinggi 158", "waktu": "00:24", "perlu_konfirmasi": false},
+  "gula_darah": null,
+  "skala_nyeri": {"label": "Skala nyeri", "nilai": "5/10 [perlu konfirmasi dokter]", "bukti": "Mungkin lima.", "waktu": "00:44", "perlu_konfirmasi": true},
+  "keluhan_utama": {"label": "Keluhan utama", "nilai": "Demam 3 hari, nyeri menelan", "bukti": "Saya demam sudah tiga hari, Sus, tenggorokan sakit kalau menelan.", "waktu": "00:30", "perlu_konfirmasi": false},
+  "keluhan_lain": [],
+  "alergi": [{"label": "Alergi obat", "nilai": "Tidak ada", "bukti": "Tidak ada, Sus.", "waktu": "00:38", "perlu_konfirmasi": false}],
+  "catatan_perawat": [],
+  "bagian_tidak_jelas": ["Skala nyeri dijawab ragu-ragu (\"mungkin lima\")."]
+}

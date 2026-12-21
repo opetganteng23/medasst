@@ -1,0 +1,12 @@
+[00:04] S0: Silakan, Bu. Ada keluhan apa?
+[00:07] S1: Saya demam sudah tiga hari, Dok, tenggorokan sakit kalau menelan, sama batuk kering.
+[00:19] S0: Pilek? Sesak napas?
+[00:21] S1: Pilek sedikit, sesak tidak, Dok.
+[00:26] S0: Sudah minum obat apa?
+[00:28] S1: Kemarin minum obat warung, lupa namanya, Dok.
+[00:34] S1: Alergi obat tidak ada, Dok.
+[02:10] S0: Suhunya 38,4, tensi 120/80. Tenggorokan merah, amandel tidak bengkak. Paru bersih.
+[04:45] S0: Ini radang tenggorokan karena virus, Bu, belum perlu antibiotik.
+[04:52] S0: Saya beri parasetamol 500, tiga kali sehari kalau demam. Sama obat batuk sirup, diminum tiga kali sehari.
+[05:20] S0: Minum air hangat yang banyak, istirahat. Kalau lima hari belum membaik, atau sesak, kembali ya.
+[05:31] S1: Baik, Dok, terima kasih.

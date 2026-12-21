@@ -1,0 +1,2 @@
+# Tambahkan istilah/obat/nama tindakan khas klinik Anda, satu per baris.
+# Istilah di sini dipakai sebagai keyterm STT dan petunjuk ejaan untuk Claude.

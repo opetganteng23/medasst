@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medasst · Asisten Dokter AI (prototipe)</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fff" opacity=".15"/>
+      <path d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z" fill="#fff"/></svg>
+    <div><div class="brand-name">Medasst</div><div class="brand-sub">Asisten Dokter AI · prototipe</div></div>
+  </div>
+  <div id="status" class="badge">memuat…</div>
+</header>
+
+<main>
+  <details class="card" id="identitas" open>
+    <summary><h2>Identitas pasien</h2><span class="chev" aria-hidden="true"></span></summary>
+    <p class="hint">Hanya disimpan di browser selama sesi ini. Nama, NIK, No. RM, telepon, dan alamat
+      diganti label (mis. <code>[PASIEN]</code>) sebelum teks dikirim ke AI, dan baru dipasang kembali saat dokter menyetujui.</p>
+    <div class="grid4">
+      <label>Nama <input data-id="nama" autocomplete="off"></label>
+      <label>No. RM <input data-id="no_rm" autocomplete="off"></label>
+      <label>NIK <input data-id="nik" autocomplete="off" inputmode="numeric"></label>
+      <label>Tanggal lahir <input data-id="tgl_lahir" placeholder="dd-mm-yyyy"></label>
+      <label>Jenis kelamin
+        <select data-id="jenis_kelamin"><option></option><option>Perempuan</option><option>Laki-laki</option></select></label>
+      <label>Umur <input data-id="umur" placeholder="mis. 34 th"></label>
+      <label>Telepon <input data-id="telepon"></label>
+      <label>Alamat <input data-id="alamat"></label>
+    </div>
+  </details>
+
+  <nav class="steps" aria-label="Langkah">
+    <button data-step="1" class="active"><span class="num">1</span><span class="lbl">Triase perawat</span></button>
+    <button data-step="2"><span class="num">2</span><span class="lbl">Konsultasi dokter</span></button>
+    <button data-step="3"><span class="num">3</span><span class="lbl">Review &amp; persetujuan</span></button>
+  </nav>
+
+  <!-- STEP 1 -->
+  <section class="card step" data-step="1">
+    <h2>Triase perawat</h2>
+    <p class="hint">Perawat menyebutkan tanda vital dan keluhan awal. Contoh: “Tensi 120 per 80, nadi 92, suhu 38,4, saturasi 98 persen. Keluhan demam tiga hari.”</p>
+    <div class="recorder" data-kind="triase"></div>
+    <button class="primary" id="btn-triase">Proses triase</button>
+    <div id="triase-out"></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card step hidden" data-step="2">
+    <h2>Konsultasi dokter</h2>
+    <p class="hint">Tekan Rekam, lakukan konsultasi seperti biasa, lalu Stop. Bisa juga unggah file audio atau tempel transkrip
+      (format per baris: <code>[00:07] S1: teks</code>).</p>
+    <div class="recorder" data-kind="konsultasi"></div>
+    <button class="primary" id="btn-transcribe">Transkripsikan</button>
+    <div id="transcript-out"></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step hidden" data-step="3">
+    <div class="review-head card">
+      <div><b>Konsultasi rawat jalan</b> · <span id="rv-pasien"></span></div>
+      <div id="rv-status" class="badge warn">belum ada draf</div>
+    </div>
+    <div class="review">
+      <div class="card col-left">
+        <div class="col-head"><h3>Transkrip lengkap</h3>
+          <button class="small ghost only-mobile" id="toggle-transcript">Tampilkan</button></div>
+        <div id="rv-transcript" class="transcript"></div>
+      </div>
+      <div class="card col-right">
+        <nav class="tabs">
+          <button data-tab="soap" class="active">Rekam medis (SOAP)</button>
+          <button data-tab="resep">Resep &amp; order</button>
+          <button data-tab="rujukan">Surat rujukan</button>
+          <button data-tab="cek">Cek otomatis <span id="cek-count"></span></button>
+          <button data-tab="kirim">Teks ke AI</button>
+        </nav>
+        <div id="rv-form"></div>
+      </div>
+    </div>
+    <div class="card approve-bar">
+      <div id="rv-summary" class="muted"></div>
+      <div class="approve-controls">
+        <label>Nama dokter <input id="dokter" placeholder="dr. …"></label>
+        <label class="check"><input type="checkbox" id="setuju"> Saya telah memeriksa seluruh isian dan menyetujui catatan ini.</label>
+        <button id="btn-draft">Simpan draf (unduh)</button>
+        <button id="btn-approve" class="primary" disabled>✓ Setujui &amp; simpan ke rekam medis</button>
+      </div>
+      <div id="approve-msg"></div>
+    </div>
+    <div id="final-out"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+exports/
+*.webm
+*.wav
+*.mp3
+*.m4a
+rekam_medis/
