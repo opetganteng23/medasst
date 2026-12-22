@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
 
 from .. import audio, features
 from ..auth.service import Principal
@@ -134,10 +135,13 @@ async def upload_chunk(recording_id: UUID, index: Annotated[int, Path(ge=0, lt=a
                        p: Principal = permission("recording.create")) -> dict:
     """Isi permintaan adalah byte potongan itu saja. Aman dikirim ulang."""
     data = bytearray()
-    async for bagian in request.stream():       # berhenti begitu melewati batas, tanpa menampung semuanya
-        data += bagian
-        if len(data) > audio.MAX_CHUNK:
-            raise ApiError(413, "CHUNK_TOO_LARGE", "Potongan rekaman terlalu besar.")
+    try:
+        async for bagian in request.stream():       # berhenti begitu melewati batas, tanpa menampung semuanya
+            data += bagian
+            if len(data) > audio.MAX_CHUNK:
+                raise ApiError(413, "CHUNK_TOO_LARGE", "Potongan rekaman terlalu besar.")
+    except ClientDisconnect:        # halaman ditutup di tengah pengiriman: potongan ini dikirim ulang nanti
+        raise ApiError(400, "UPLOAD_INTERRUPTED", "Pengiriman terputus.") from None
     if not data:
         raise ApiError(422, "EMPTY_CHUNK", "Potongan rekaman kosong.")
     return await run_in_threadpool(_save_chunk, p, recording_id, index, bytes(data))
