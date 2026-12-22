@@ -9,8 +9,8 @@ from .kasus import Kasus, muat
 
 BAGIAN = {"subjective": "S", "objective": "O", "plan": "P"}
 GAYA = """
-@page { size: A4; margin: 14mm }
-body { font: 10.5pt/1.45 system-ui, sans-serif; color: #1a1a1a; max-width: 182mm; margin: auto }
+@page { size: A4; margin: 11mm 14mm }
+body { font: 10pt/1.36 system-ui, sans-serif; color: #1a1a1a; max-width: 182mm; margin: auto }
 h1 { font-size: 17pt; margin: 0 0 4pt } h2 { font-size: 13pt; margin: 0 0 6pt }
 h3 { font-size: 10.5pt; margin: 10pt 0 3pt }
 section { break-before: page } p { margin: 3pt 0 }
@@ -18,7 +18,7 @@ section { break-before: page } p { margin: 3pt 0 }
 .naskah b { display: inline-block; width: 62pt; text-indent: 0 }
 table { border-collapse: collapse; width: 100% } tr { break-inside: avoid }
 td, th { border: 1px solid #bbb; padding: 3pt 5pt; text-align: left; vertical-align: top } th { background: #eef4f3 }
-.cek { width: 58pt; white-space: nowrap } .catatan { border: 1px solid #bbb; height: 42pt; margin-top: 3pt }
+.cek { width: 58pt; white-space: nowrap } .catatan { border: 1px solid #bbb; height: 34pt; margin-top: 3pt }
 """
 
 
