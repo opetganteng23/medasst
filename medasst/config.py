@@ -21,6 +21,9 @@ class Settings:
     deepgram_key: str = _env("DEEPGRAM_API_KEY")
     openai_key: str = _env("OPENAI_API_KEY")
     stt_language: str = _env("STT_LANGUAGE", "id")
+    database_url: str = _env("DATABASE_URL")              # dipakai aplikasi; dibatasi RLS
+    database_owner_url: str = _env("DATABASE_OWNER_URL")  # hanya untuk migrasi
+    database_backup_url: str = _env("DATABASE_BACKUP_URL")  # hanya untuk cadangan
     demo_mode: str = _env("DEMO_MODE", "false").lower()
 
     @property

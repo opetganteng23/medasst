@@ -67,12 +67,16 @@ Claude akan memprosesnya sungguhan.
 - Tambahkan istilah khas klinik Anda di `vocab_custom.txt` (satu per baris).
 - Untuk cek ICD-10 yang lengkap, taruh `icd10.csv` (kolom `kode,nama`) di folder ini. Tanpa file itu, dipakai daftar ringkas layanan primer.
 
+## Database (tahap B, belum wajib)
+Lihat [panduan PostgreSQL untuk Windows](docs/PANDUAN_POSTGRESQL.md).
+
 ## Privasi
 - Audio dikirim ke penyedia STT (Deepgram dipanggil dengan `mip_opt_out=true` agar tidak dipakai melatih model).
   Audio tidak bisa disamarkan sebelum transkripsi, jadi pilih penyedia dengan perjanjian pemrosesan data yang sesuai.
 - Teks ke Claude sudah disamarkan; persis teks yang dikirim bisa dilihat di tab **Teks ke AI**.
   Untuk penggunaan nyata, minta *zero data retention* ke Anthropic dan penyedia STT.
-- Server hanya berjalan lokal (`127.0.0.1`). Tidak ada database; data hanya ditulis ke `rekam_medis/` setelah disetujui.
+- Server hanya berjalan lokal (`127.0.0.1`). Alur prototipe belum memakai database;
+  data hanya ditulis ke `rekam_medis/` setelah disetujui.
 - `.env` dan `rekam_medis/` sudah ada di `.gitignore`, jangan di-commit.
 
 ## Struktur
@@ -88,6 +92,7 @@ medasst/
   validators.py  cek otomatis tahap 5
   export.py      Markdown
   vocab.py       kosakata medis
+  db/            PostgreSQL: tabel, migrasi, isolasi tenant, cadangan (belum dipakai alur prototipe)
   static/        halaman web (HTML/CSS/JS tanpa framework)
 tests/           uji otomatis
 samples/         transkrip & hasil contoh untuk mode demo
@@ -99,6 +104,7 @@ pip install -r requirements-dev.txt
 ruff check .
 pytest
 ```
+Uji database dilewati kecuali `TEST_PG_PASSWORD` berisi kata sandi `postgres`. CI selalu menjalankannya.
 Uji tidak memanggil API sungguhan. Akurasi suara dan SOAP belum diukur (lihat `evals/`).
 
 ## Langkah berikutnya (belum ada di MVP)

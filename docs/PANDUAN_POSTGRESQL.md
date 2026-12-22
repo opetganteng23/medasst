@@ -1,0 +1,77 @@
+# Panduan PostgreSQL untuk Windows
+
+PostgreSQL adalah program yang menyimpan data Medasst: organisasi, RS, poli, pengguna, dan nanti pasien. Panduan ini
+untuk komputer sendiri dan data contoh. **Jangan memasukkan data pasien asli.**
+
+Aplikasi Medasst saat ini masih berjalan tanpa database, jadi langkah di bawah boleh dikerjakan kapan saja.
+
+## 1. Memasang (sekali saja)
+
+1. Buka <https://www.enterprisedb.com/downloads/postgres-postgresql-downloads>, lalu unduh versi **18** untuk
+   **Windows x86-64**.
+2. Jalankan berkas yang diunduh. Klik **Next** dan biarkan semua pilihan bawaan.
+3. Di layar **Password**, buat kata sandi lalu **catat**. Ini kata sandi untuk pengguna `postgres`.
+4. Di layar **Port**, biarkan `5432`.
+5. Di layar terakhir, hilangkan centang **Stack Builder**, lalu klik **Finish**.
+
+pgAdmin, yaitu aplikasi untuk melihat isi database, ikut terpasang.
+
+## 2. Menyiapkan database Medasst (sekali saja)
+
+1. Buka folder `medasst`, lalu klik dua kali `siapkan-database.bat`.
+2. Masukkan kata sandi `postgres` tadi. Ketikannya memang tidak terlihat.
+3. Tunggu sampai muncul tulisan `Selesai. Database 'medasst' siap`.
+
+Skrip ini membuat database, tabel, dan satu RS contoh. Pengaturannya disimpan di `.env`. Setelah `git pull` yang
+membawa perubahan database, jalankan lagi. Data yang ada tidak hilang.
+
+## 3. Menjalankan
+
+PostgreSQL menyala otomatis bersama Windows, jadi tidak ada yang perlu dibuka setiap hari.
+
+Bila ragu, tekan tombol Windows, ketik `services`, buka **Services**, lalu cari nama yang diawali `postgresql`. Statusnya
+harus **Running**. Bila tidak, klik kanan lalu pilih **Start**.
+
+## 4. Melihat isi data
+
+1. Buka **pgAdmin 4** dari menu Start.
+2. Di panel kiri, klik **Servers**, lalu **PostgreSQL 18**. Masukkan kata sandi `postgres`.
+3. Buka **Databases**, **medasst**, **Schemas**, **public**, lalu **Tables**.
+4. Klik kanan salah satu tabel, misalnya `units`, lalu pilih **View/Edit Data** dan **All Rows**.
+
+Data yang terlihat di sini bisa diubah langsung, jadi lihat saja dan jangan menyunting. Pengguna `postgres` melihat data
+semua RS. Aplikasi memakai pengguna lain yang hanya bisa melihat data RS yang sedang dipakai.
+
+| Tabel | Isi |
+|---|---|
+| `organizations` | Pemilik RS atau klinik |
+| `facilities` | RS atau klinik |
+| `units` | Poli |
+| `users` | Pengguna |
+| `user_roles` | Peran pengguna, misalnya dokter di Poli Umum |
+
+## 5. Mencadangkan
+
+Klik dua kali `cadangkan-database.bat`. Hasilnya berkas `.dump` di folder `cadangan`. Salin ke tempat lain, misalnya hard
+disk eksternal, karena cadangan di komputer yang sama ikut hilang bila komputernya rusak.
+
+Berkas ini tidak terenkripsi dan memuat seluruh data. Jangan dikirim lewat chat atau diunggah ke GitHub.
+
+## 6. Memulihkan cadangan
+
+1. Seret berkas `.dump` dari folder `cadangan` ke atas `pulihkan-database.bat`.
+2. Masukkan kata sandi `postgres`.
+3. Periksa jumlah baris yang ditampilkan. Ketik `y` untuk memakainya, atau `t` untuk membatalkan.
+
+Pemulihan selalu membuat database baru. Database lama tidak dihapus.
+
+## Bila ada masalah
+
+| Pesan | Yang dilakukan |
+|---|---|
+| `Kata sandi salah` | Jalankan lagi dengan kata sandi yang dibuat saat memasang |
+| `Tidak bisa terhubung ke PostgreSQL` | Periksa layanannya di langkah 3 |
+| `PostgreSQL minimal versi 15` | Pasang versi 18 |
+| `pg_dump tidak ditemukan` | Pasang ulang dan biarkan **Command Line Tools** tercentang |
+
+Bila tetap gagal, kirim tulisan di jendela hitamnya. Jangan kirim isi `.env`.
