@@ -5,7 +5,7 @@ walaupun ada kesalahan di kode aplikasi.
 """
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import date, datetime, time
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -264,3 +264,58 @@ class VocabTerm(_Fasilitas, Base):
     __tablename__ = "vocab_terms"
     __table_args__ = (_facility_fk("vocab_terms"), UniqueConstraint("facility_id", "term", name="uq_vocab_terms_term"))
     term: Mapped[str] = mapped_column(Text)
+
+
+# ---------- isi klinis: RLS membatasi per fasilitas (KLINIS di migrations/kebijakan.py) ----------
+def _patient_fk(tabel: str, kolom: str = "patient_id") -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["organization_id", "facility_id", kolom],
+                                ["patients.organization_id", "patients.facility_id", "patients.id"],
+                                name=f"fk_{tabel}_{kolom.removesuffix('_id')}")
+
+
+class Counter(_Fasilitas, Base):
+    """Nomor urut tanpa celah balapan: No. RM per fasilitas, antrean per unit per hari."""
+    __tablename__ = "counters"
+    __table_args__ = (_facility_fk("counters"), UniqueConstraint("facility_id", "name", name="uq_counters_name"))
+    name: Mapped[str] = mapped_column(Text)
+    value: Mapped[int]
+
+
+class Patient(_Fasilitas, Base):
+    __tablename__ = "patients"
+    __table_args__ = (
+        _facility_fk("patients"), _user_fk("patients", "created_by"), _patient_fk("patients", "merged_into_id"),
+        UniqueConstraint("organization_id", "facility_id", "id", name="uq_patients_scope_id"),
+        UniqueConstraint("facility_id", "mrn", name="uq_patients_mrn"),
+        Index("uq_patients_nik", "facility_id", "nik_index", unique=True,
+              postgresql_where=text("merged_into_id IS NULL")),
+        Index("ix_patients_name", "facility_id", "name_key"),
+        Index("ix_patients_birth", "facility_id", "birth_date"),
+        CheckConstraint(_in("sex", ("female", "male")), name="ck_patients_sex"),
+        CheckConstraint(_in("allergy_status", ("unknown", "none", "present")), name="ck_patients_allergy_status"))
+    mrn: Mapped[str] = mapped_column(Text)
+    full_name: Mapped[str] = mapped_column(Text)
+    name_key: Mapped[str] = mapped_column(Text)         # nama tanpa gelar, tanda baca, dan huruf besar
+    birth_date: Mapped[date]
+    sex: Mapped[str] = mapped_column(Text)
+    nik: Mapped[str | None] = mapped_column(Text)       # terenkripsi, begitu juga telepon dan alamat
+    nik_index: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
+    allergy_status: Mapped[str] = mapped_column(Text, server_default="unknown")
+    merged_into_id: Mapped[UUID | None]
+    merge_reason: Mapped[str | None] = mapped_column(Text)
+    merged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[UUID]
+
+
+class Allergy(_Fasilitas, Base):
+    __tablename__ = "allergies"
+    __table_args__ = (_patient_fk("allergies"), _user_fk("allergies", "recorded_by"),
+                      Index("ix_allergies_patient", "patient_id"))
+    patient_id: Mapped[UUID]
+    substance: Mapped[str] = mapped_column(Text)
+    reaction: Mapped[str] = mapped_column(Text)
+    recorded_by: Mapped[UUID]
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))     # salah catat, tidak dihapus
+    voided_reason: Mapped[str | None] = mapped_column(Text)
