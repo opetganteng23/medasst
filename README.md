@@ -68,15 +68,17 @@ Claude akan memprosesnya sungguhan.
 - Tambahkan istilah khas klinik Anda di `vocab_custom.txt` (satu per baris).
 - Untuk cek ICD-10 yang lengkap, taruh `icd10.csv` (kolom `kode,nama`) di folder ini. Tanpa file itu, dipakai daftar ringkas layanan primer.
 
-## Database (tahap B, belum wajib)
-Lihat [panduan PostgreSQL untuk Windows](docs/PANDUAN_POSTGRESQL.md).
+## Layar klinik dengan database
+Login, data pasien, rekaman, SOAP, surat, hak fitur, dashboard, dan laporan membutuhkan PostgreSQL.
+Lihat [panduan PostgreSQL untuk Windows](docs/PANDUAN_POSTGRESQL.md). Setiap kali selesai `git pull`, jalankan
+`siapkan-database.bat` lagi, lalu `run.bat`.
 
 ## Privasi
 - Audio dikirim ke penyedia STT (Deepgram dipanggil dengan `mip_opt_out=true` agar tidak dipakai melatih model).
   Audio tidak bisa disamarkan sebelum transkripsi, jadi pilih penyedia dengan perjanjian pemrosesan data yang sesuai.
 - Teks ke Claude sudah disamarkan; persis teks yang dikirim bisa dilihat di tab **Teks ke AI**.
   Untuk penggunaan nyata, minta *zero data retention* ke Anthropic dan penyedia STT.
-- Server hanya berjalan lokal (`127.0.0.1`). Alur prototipe belum memakai database;
+- Server hanya berjalan lokal (`127.0.0.1`). Alur prototipe tidak memakai database;
   data hanya ditulis ke `rekam_medis/` setelah disetujui.
 - `.env` dan `rekam_medis/` sudah ada di `.gitignore`, jangan di-commit.
 
@@ -94,7 +96,12 @@ medasst/
   export.py      Markdown
   vocab.py       kosakata medis
   auth/          login, sesi, dan password (/api/v1/auth, halaman /masuk)
-  db/            PostgreSQL: tabel, migrasi, isolasi tenant, cadangan (belum dipakai alur prototipe)
+  db/            PostgreSQL: tabel, migrasi, isolasi tenant, cadangan (tidak dipakai alur prototipe)
+  api/           endpoint /api/v1 untuk layar klinik (docs/KONTRAK_API.md)
+  worker.py      antrean AI, masa simpan rekaman, pemberitahuan paket, pemeriksaan keamanan
+  safety.py      aturan keselamatan SOAP
+  usage.py       perhitungan dashboard; reports.py menulisnya ke Excel dan PPT
+  security.py    aturan peringatan keamanan
   static/        halaman web (HTML/CSS/JS tanpa framework)
 tests/           uji otomatis
 samples/         transkrip & hasil contoh untuk mode demo
@@ -110,5 +117,4 @@ Uji database dilewati kecuali `TEST_PG_PASSWORD` berisi kata sandi `postgres`. C
 Uji tidak memanggil API sungguhan. Akurasi suara dan SOAP belum diukur (lihat `evals/`).
 
 ## Langkah berikutnya (belum ada di MVP)
-Surat sakit, integrasi SIMRS/SATUSEHAT (FHIR), farmasi & billing BPJS (ICD-9-CM), login & audit per pengguna,
-evaluasi akurasi dengan rekaman nyata.
+Integrasi SIMRS/SATUSEHAT (FHIR), farmasi & billing BPJS (ICD-9-CM), evaluasi akurasi dengan rekaman nyata.

@@ -116,7 +116,10 @@ def evaluate(note_id: UUID, soap: dict, ctx: Context) -> list[dict]:
         if item.get("source_type") != evidence.MANUAL and not item.get("bukti_valid"):
             temuan("SAF-001", path, f"{nama}: buktinya tidak ditemukan. Perbaiki, hapus, atau tulis ulang sendiri.",
                    _inti(item))
-        elif item.get("perlu_konfirmasi") or "[perlu konfirmasi" in json.dumps(item, ensure_ascii=False):
+        elif "[perlu konfirmasi" in json.dumps(item, ensure_ascii=False):
+            temuan("SAF-016", path, f'{nama}: lengkapi isian ini dan hapus tulisan "[perlu konfirmasi dokter]".',
+                   _inti(item))
+        elif item.get("perlu_konfirmasi"):
             temuan("SAF-016", path, f"{nama}: periksa isian ini, lalu tandai sudah benar.", _inti(item))
 
     dx = soap["assessment"]["diagnosis"]

@@ -1,5 +1,5 @@
 """Hak fitur per poli, masa berlaku, dan pencatatan pemakaian."""
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -146,3 +146,7 @@ def test_data_simulasi(pg_owner, api):
         for email, role in akun:
             me = api().post("/api/v1/auth/login", json={"email": email, "password": sandi}).json()
             assert me["platform_admin"] if role == "developer" else me["memberships"][0]["role"] == role
+    with tenant_session(TenantContext(simulasi.ORG_CONTOH), pg_owner) as s:     # riwayat dashboard hanya diisi sekali
+        e = s.scalars(select(UsageEvent)).all()
+        assert len({x.created_at.date() for x in e}) > 40 and max(x.created_at for x in e) < datetime.now(UTC)
+        assert all(x.stage == "failed" or x.stage in dict(features.CATALOG[x.feature].stages) for x in e)
