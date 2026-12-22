@@ -25,6 +25,8 @@ class Settings:
     database_owner_url: str = _env("DATABASE_OWNER_URL")  # hanya untuk migrasi
     database_backup_url: str = _env("DATABASE_BACKUP_URL")  # hanya untuk cadangan
     data_key: str = _env("DATA_KEY")     # kunci enkripsi NIK, kontak, dan rahasia MFA
+    audio_dir: Path = Path(_env("AUDIO_DIR") or ROOT / "rekaman")   # rekaman terenkripsi
+    worker_threads: int = int(_env("WORKER_THREADS", "2"))          # 0 = pekerjaan AI tidak dijalankan di sini
     public_url: str = _env("PUBLIC_URL", "http://127.0.0.1:8000").rstrip("/")  # untuk tautan di email
     smtp_host: str = _env("SMTP_HOST")
     smtp_port: int = int(_env("SMTP_PORT", "587"))

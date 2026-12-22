@@ -38,6 +38,10 @@ def konsultasi(rs, dokter, triase=TRIASE, **pasien):
     return e
 
 
+def KOSONG_AI():
+    return deepcopy(soap.KOSONG)
+
+
 def tulis(dokter, e, *, diagnosis=None, resep=None):
     """Draf manual yang sudah lengkap."""
     n = dokter.post(f"encounters/{e['id']}/notes").json()
@@ -206,6 +210,7 @@ def test_teks_untuk_simrs(rs):
     r = dokter.get(f"notes/{n['id']}/copy-text").json()
     assert r["text"].startswith(f"Pasien: Budi Santoso | No. RM: {r['mrn']} | Tgl lahir: 01-05-1980")
     assert "- Parasetamol 500 mg: 1 tablet, 3x sehari, oral, 3 hari" in r["text"]
+    assert "Keluhan utama:\n- Batuk" in r["text"]
     assert "Riwayat obat:" not in r["text"] and "Disetujui dr. Ani" in r["text"]
 
 

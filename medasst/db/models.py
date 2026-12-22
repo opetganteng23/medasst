@@ -519,3 +519,105 @@ class Document(_Fasilitas, Base):
     title: Mapped[str] = mapped_column(Text)
     body: Mapped[str] = mapped_column(Text)
     created_by: Mapped[UUID]
+
+
+# ---------- rekaman dan pekerjaan AI ----------
+JOB_STATUS = ("QUEUED", "TRANSCRIBING", "AWAITING_SPEAKERS", "DEIDENTIFYING", "EXTRACTING", "DRAFTING", "VALIDATING",
+              "READY_FOR_REVIEW", "FAILED", "CANCELLED", "EXPIRED")
+
+
+def _recording_fk(tabel: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["organization_id", "facility_id", "recording_id"],
+                                ["recordings.organization_id", "recordings.facility_id", "recordings.id"],
+                                name=f"fk_{tabel}_recording")
+
+
+class Recording(_Fasilitas, Base):
+    """Keterangan rekaman. Audionya sendiri tersimpan terenkripsi di luar database (medasst/audio.py)."""
+    __tablename__ = "recordings"
+    __table_args__ = (
+        _encounter_fk("recordings"), _user_fk("recordings", "created_by"),
+        UniqueConstraint("organization_id", "facility_id", "id", name="uq_recordings_scope_id"),
+        Index("ix_recordings_encounter", "encounter_id"),
+        CheckConstraint(_in("purpose", ("triage", "consultation")), name="ck_recordings_purpose"),
+        CheckConstraint(_in("status", ("CREATED", "UPLOADING", "UPLOADED", "VERIFIED", "DELETED")),
+                        name="ck_recordings_status"))
+    encounter_id: Mapped[UUID]
+    purpose: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="CREATED")
+    mime: Mapped[str] = mapped_column(Text)
+    size: Mapped[int | None]
+    chunks: Mapped[int | None]
+    checksum: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[UUID]
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Transcript(_Fasilitas, Base):
+    __tablename__ = "transcripts"
+    __table_args__ = (_recording_fk("transcripts"), _user_fk("transcripts", "confirmed_by"),
+                      UniqueConstraint("recording_id", name="uq_transcripts_recording"))
+    recording_id: Mapped[UUID]
+    segments: Mapped[list] = mapped_column(JSONB)
+    suggested_roles: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'"))
+    confirmed_roles: Mapped[dict | None] = mapped_column(JSONB)     # kosong = SOAP belum boleh dibuat (D-2)
+    confirmed_by: Mapped[UUID | None]
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    triage_draft: Mapped[dict | None] = mapped_column(JSONB)
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AiJob(_Fasilitas, Base):
+    """Antrean pekerjaan AI. Tanpa isi klinis, jadi worker boleh melihatnya lintas organisasi."""
+    __tablename__ = "ai_jobs"
+    __table_args__ = (_unit_fk("ai_jobs"), _recording_fk("ai_jobs"), _encounter_fk("ai_jobs"),
+                      UniqueConstraint("recording_id", name="uq_ai_jobs_recording"),
+                      UniqueConstraint("organization_id", "facility_id", "id", name="uq_ai_jobs_scope_id"),
+                      Index("ix_ai_jobs_due", "next_at", postgresql_where=text("next_at IS NOT NULL")),
+                      Index("ix_ai_jobs_encounter", "encounter_id"),
+                      CheckConstraint(_in("status", JOB_STATUS), name="ck_ai_jobs_status"))
+    unit_id: Mapped[UUID]
+    encounter_id: Mapped[UUID]
+    recording_id: Mapped[UUID]
+    status: Mapped[str] = mapped_column(Text, server_default="QUEUED")
+    attempts: Mapped[int] = mapped_column(server_default="0")
+    # Kapan worker boleh mengambilnya. Selama dikerjakan, ini batas waktunya: bila worker mati, pekerjaan diambil lagi.
+    next_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease: Mapped[UUID | None]
+    error_code: Mapped[str | None] = mapped_column(Text)
+    retryable: Mapped[bool] = mapped_column(server_default=false())
+    correlation_id: Mapped[UUID]
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AiCall(_Fasilitas, Base):
+    """Metadata satu panggilan AI: model, versi prompt, token, dan biaya. Tanpa isi klinis."""
+    __tablename__ = "ai_calls"
+    __table_args__ = (
+        _unit_fk("ai_calls"),
+        ForeignKeyConstraint(["organization_id", "facility_id", "job_id"],
+                             ["ai_jobs.organization_id", "ai_jobs.facility_id", "ai_jobs.id"], name="fk_ai_calls_job"),
+        Index("ix_ai_calls_time", "facility_id", "created_at"))
+    unit_id: Mapped[UUID]
+    job_id: Mapped[UUID]
+    task: Mapped[str] = mapped_column(Text)
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    prompt_version: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    duration_ms: Mapped[int]
+    audio_seconds: Mapped[float | None]
+    input_tokens: Mapped[int | None]
+    output_tokens: Mapped[int | None]
+    cost_usd: Mapped[float | None]
+
+
+class EntitlementNotice(_Umum, Base):
+    """Pemberitahuan masa paket yang sudah dikirim, supaya tidak terkirim dua kali."""
+    __tablename__ = "entitlement_notices"
+    __table_args__ = (UniqueConstraint("entitlement_id", "ends_on", "days", name="uq_entitlement_notices"),)
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    entitlement_id: Mapped[UUID] = mapped_column(ForeignKey("entitlements.id"))
+    ends_on: Mapped[date]
+    days: Mapped[int]

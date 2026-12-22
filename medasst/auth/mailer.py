@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import smtplib
 import ssl
+from datetime import date
 from email.message import EmailMessage
 
 from ..config import settings
@@ -25,6 +26,13 @@ def send_reset(email: str, token: str) -> None:
 def send_invite(email: str, token: str) -> None:
     _send(email, "Undangan Medasst",
           f"Kamu diundang memakai Medasst. Buka tautan ini untuk membuat password. Berlaku 3 hari.\n\n{link(token)}")
+
+
+def send_expiring(email: str, fitur: str, akhir: date, sisa: int) -> None:
+    kapan = "hari ini" if sisa == 0 else f"{sisa} hari lagi"
+    _send(email, f"Paket Medasst berakhir {kapan}",
+          f"Fitur {fitur} berakhir {kapan}, yaitu pada {akhir:%d-%m-%Y}. Hubungi Medasst untuk memperpanjang.\n\n"
+          "Pencatatan manual, peringatan keselamatan, log audit, dan ekspor data tetap bisa dipakai.")
 
 
 def _send(email: str, judul: str, isi: str) -> None:
