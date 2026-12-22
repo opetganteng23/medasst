@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { READY, api } from "../api/client";
+import { DEMO, api } from "../api/client";
 import type { Encounter, Facility, Job, SpeakerRole, Transcript } from "../api/types";
 import { useAction, useFeature, useSession } from "../app/session";
-import { ConsentPanel, JobSteps, Recorder, useJob } from "../components/recorder";
+import { AiStatus, ConsentPanel, JobFailed, JobSteps, STOPPED, Recorder, useJob } from "../components/recorder";
 import { Button, ButtonLink, Load, Notice, PatientBar, ReasonDialog } from "../components/ui";
 import { Overview } from "./overview";
 
@@ -25,8 +25,8 @@ export function Consultation() {
           {e.doctor.id === me.user.id ? <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate(undefined)}>Identitas cocok, mulai konsultasi</Button>
             : <><Notice tone="ai">Pasien ini terdaftar untuk <b>{e.doctor.full_name}</b>.</Notice><Button onClick={() => setTaking(true)}>Ambil alih pasien ini</Button></>}
           <ReasonDialog title={`Ambil alih dari ${e.doctor.full_name}?`} label="Alasan mengambil alih" action="Ambil alih dan mulai konsultasi" open={taking} onClose={() => setTaking(false)} onSubmit={(r) => start.mutateAsync(r)} /></div>}
-        {READY.ai && e.status === "KONSULTASI" && !e.note_id && <Capture e={e} />}
-        {["KONSULTASI", "MENUNGGU_REVIEW", "SELESAI"].includes(e.status) && !e.note_id && !e.recording_id && <div className="card space-y-3"><h2>Tulis manual</h2><p>Keluhan dan tanda vital dari triase sudah terisi.</p>
+        {["KONSULTASI", "MENUNGGU_REVIEW"].includes(e.status) && (!e.note_id || e.job_id) && <Capture e={e} />}
+        {["KONSULTASI", "MENUNGGU_REVIEW", "SELESAI"].includes(e.status) && !e.note_id && <div className="card space-y-3"><h2>Tulis manual</h2><p>Keluhan dan tanda vital dari triase sudah terisi.{e.job_id && " Rekaman tetap diproses, dan drafnya ditawarkan saat siap."}</p>
           <Button disabled={manual.isPending} onClick={() => manual.mutate(undefined)}>Tulis catatan sendiri</Button></div>}
         {e.note_id && <Notice tone="ok" action={<ButtonLink to={`/catatan/${e.id}`} variant="primary">Buka catatan</ButtonLink>}>Catatan kunjungan ini sudah ada.</Notice>}
       </div>
@@ -35,25 +35,39 @@ export function Consultation() {
 }
 
 function Capture({ e }: { e: Encounter }) {
-  const go = useNavigate();
+  const go = useNavigate(), qc = useQueryClient();
   const enabled = useFeature(e.unit.id, "scribe.soap");
   const { facilityId } = useSession();
   const facility = useQuery({ queryKey: ["facility", facilityId], queryFn: () => api.get<Facility>(`/facilities/${facilityId}`) });
   const [started, setStarted] = useState<string | null>(null);
-  const jobId = started ?? e.job_id;
+  const [left, setLeft] = useState<string | null>(null);        // pekerjaan yang ditinggalkan karena dokter mau merekam ulang
+  const latest = started ?? e.job_id;
+  const jobId = latest === left ? null : latest;
   const job = useJob(jobId);
-  const ready = job.data?.status === "READY_FOR_REVIEW";
-  useEffect(() => { if (ready) go(`/catatan/${e.id}`, { replace: true }); }, [ready, e.id, go]);
+  const cancel = useAction(() => api.post(`/ai/jobs/${jobId}/cancel`), () => { setLeft(jobId); setStarted(null); });
+  const waiting = useRef(false);
+  const status = job.data?.status;
+  useEffect(() => {
+    if (!status || !jobId) return;
+    if (status !== "READY_FOR_REVIEW") { waiting.current = !STOPPED.includes(status); return; }
+    // Draf yang baru selesai langsung dibuka. Pekerjaan lama yang catatannya sudah dibatalkan tidak dihitung lagi.
+    if (!waiting.current) return setLeft(jobId);
+    waiting.current = false;
+    void qc.fetchQuery({ queryKey: ["encounter", e.id], queryFn: () => api.get<Encounter>(`/encounters/${e.id}`) })
+      .then((x) => (x.note_id ? go(`/catatan/${e.id}`, { replace: true }) : setLeft(jobId))).catch(() => null);
+  }, [status, jobId, e.id, go, qc]);
   // Kunjungan yang rekamannya sudah berjalan tetap dilanjutkan walau hak fiturnya baru dicabut.
-  if (!enabled && !jobId) return null;
+  if ((!enabled || e.note_id) && !jobId) return null;
   return (
     <section className="card space-y-4">
       <h2>Rekam konsultasi</h2>
+      <AiStatus />
       {!jobId && <ConsentPanel e={e} textVersion={facility.data?.consent_version} />}
       {!jobId && e.consent === "granted" && <Recorder encounterId={e.id} purpose="consultation" onDone={setStarted} />}
-      {jobId && <Load q={job}>{(j) => j.status === "AWAITING_SPEAKERS" ? <Speakers jobId={jobId} onDone={() => job.refetch()} />
-        : j.status === "FAILED" ? <Notice tone="bad">Rekaman gagal diproses. Gunakan isian manual, rekamannya tetap tersimpan.</Notice>
-        : <JobSteps status={j.status} steps={["QUEUED", "TRANSCRIBING", "AWAITING_SPEAKERS", "DEIDENTIFYING", "EXTRACTING", "DRAFTING", "VALIDATING"]} />}</Load>}
+      {jobId && <Load q={job}>{(j) => STOPPED.includes(j.status) ? <JobFailed job={j} onReset={() => { setLeft(jobId); setStarted(null); }} /> : <>
+        {j.status === "AWAITING_SPEAKERS" ? <Speakers recordingId={j.recording_id} onDone={() => job.refetch()} />
+          : <JobSteps status={j.status} steps={["QUEUED", "TRANSCRIBING", "AWAITING_SPEAKERS", "DEIDENTIFYING", "EXTRACTING", "DRAFTING", "VALIDATING"]} />}
+        {!DEMO && j.status !== "READY_FOR_REVIEW" && <Button variant="quiet" className="-ml-2" disabled={cancel.isPending} onClick={() => cancel.mutate(undefined)}>Batalkan rekaman ini</Button>}</>}</Load>}
     </section>
   );
 }
@@ -61,13 +75,13 @@ function Capture({ e }: { e: Encounter }) {
 const ROLES: [SpeakerRole, string][] = [["dokter", "Dokter"], ["pasien", "Pasien"], ["pendamping", "Pendamping"], ["perawat", "Perawat"], ["lainnya", "Lainnya"], ["SPEAKER_UNKNOWN", "Tidak diketahui"]];
 export const roleName = (roles: Record<string, SpeakerRole> | null, sp: string) => ROLES.find(([r]) => r === roles?.[sp] && r !== "SPEAKER_UNKNOWN")?.[1] ?? `Pembicara ${sp}`;
 
-function Speakers({ jobId, onDone }: { jobId: string; onDone: () => void }) {
-  const q = useQuery({ queryKey: ["transcript", jobId], queryFn: () => api.get<Transcript>(`/recordings/${jobId}/transcript`) });
-  return <Load q={q}>{(t) => <SpeakerForm t={t} jobId={jobId} onDone={onDone} />}</Load>;
+function Speakers({ recordingId, onDone }: { recordingId: string; onDone: () => void }) {
+  const q = useQuery({ queryKey: ["transcript", recordingId], queryFn: () => api.get<Transcript>(`/recordings/${recordingId}/transcript`) });
+  return <Load q={q}>{(t) => <SpeakerForm t={t} recordingId={recordingId} onDone={onDone} />}</Load>;
 }
-function SpeakerForm({ t, jobId, onDone }: { t: Transcript; jobId: string; onDone: () => void }) {
+function SpeakerForm({ t, recordingId, onDone }: { t: Transcript; recordingId: string; onDone: () => void }) {
   const [roles, setRoles] = useState<Record<string, SpeakerRole>>(t.suggested_roles);
-  const save = useAction(() => api.patch<Job>(`/recordings/${jobId}/speakers`, { roles }), onDone);
+  const save = useAction(() => api.patch<Job>(`/recordings/${recordingId}/speakers`, { roles }), onDone);
   const hasDoctor = Object.values(roles).includes("dokter");
   return (
     <div className="space-y-4">

@@ -5,9 +5,10 @@ import { DEMO, api } from "../api/client";
 import { ApiError } from "../api/errors";
 import type { AnyItem, Encounter, Finding, Note, Page, Patient, Soap, Transcript } from "../api/types";
 import { useAction } from "../app/session";
+import { AiStatus, STOPPED, useJob } from "../components/recorder";
 import { Badge, Button, ButtonLink, Dialog, Field, Load, Notice, PatientBar, ReasonDialog, useToast } from "../components/ui";
 import { date, dateTime } from "../lib/labels";
-import { type Group, type ItemType, SOAP_LAYOUT, blankItem, getAt, itemText, listItems, setAt, soapToText } from "../lib/soap";
+import { type Group, type ItemType, SOAP_LAYOUT, blankItem, fillEmpty, getAt, itemText, listItems, setAt, soapToText } from "../lib/soap";
 import { roleName } from "./consultation";
 import { AllergyNotice } from "./overview";
 
@@ -85,17 +86,20 @@ function Editor({ e, initial }: { e: Encounter; initial: Note }) {
   const unconfirmed = listItems(soap).filter((i) => i.item.perlu_konfirmasi).length;
   const open = server.findings.filter((f) => !f.resolution && !UNSURE.includes(f.rule));
   const blocking = open.filter((f) => f.blocking).length;
-  const hasTranscript = !!e.recording_id;
+  const [suggestion, setSuggestion] = useState(initial.ai_suggestion ?? null);
+  const hasTranscript = !!e.recording_id && (server.origin === "AI" || !!suggestion);
   const wait = state === "conflict" ? "Catatan berubah di tab lain." : state === "error" ? "Perubahan belum tersimpan." : state === "saving" ? "Menyimpan…"
     : blocking || unconfirmed ? [blocking && `${blocking} peringatan harus diselesaikan`, unconfirmed && `${unconfirmed} isian perlu dipastikan`].filter(Boolean).join(", ") + "." : "Siap disetujui.";
   return (<>
     <div className="mb-5 space-y-3">
       <div><h1>{server.previous_id ? "Koreksi catatan" : "Periksa catatan"}</h1>
         <p className="text-soft">{server.origin === "AI" ? "Draf ini disusun AI dari rekaman, dan belum menjadi catatan medis sampai Anda menyetujuinya." : "Catatan manual."}{server.amend_reason && ` Alasan koreksi: ${server.amend_reason}`}</p></div>
+      {(server.origin === "AI" || suggestion) && <AiStatus />}
       {state === "conflict" && <Notice tone="bad" action={<Button onClick={() => location.reload()}>Muat ulang</Button>}>Catatan ini sudah diubah di tab lain. Perubahan terakhir di tab ini belum tersimpan, salin dulu bila masih diperlukan.</Notice>}
       {state === "error" && <Notice tone="bad" action={<Button onClick={() => flush()}>Simpan lagi</Button>}>{problem} Perubahan belum tersimpan. Jangan tutup halaman ini.</Notice>}
       <Load q={patient}>{(p) => <AllergyNotice p={p} />}</Load>
       {open.length > 0 && <FindingList noteId={server.id} findings={open} onResolved={setServer} settled={state === "saved"} />}
+      {server.origin === "MANUAL" && <Suggestion e={e} soap={soap} draft={suggestion} noteId={server.id} onDraft={setSuggestion} onUse={change} />}
       {soap.bagian_tidak_jelas.length > 0 && <Notice tone="ai"><b>Tidak jelas di rekaman:</b> {soap.bagian_tidak_jelas.join(" ")}</Notice>}
     </div>
     <div className={hasTranscript ? "grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "max-w-3xl"}>
@@ -114,6 +118,23 @@ function Editor({ e, initial }: { e: Encounter; initial: Note }) {
     </div>
     <ApproveDialog e={e} note={server} open={approving} onClose={() => setApproving(false)} />
   </>);
+}
+
+/** Rekaman yang selesai diproses setelah dokter menulis sendiri. Drafnya hanya ditawarkan. */
+function Suggestion({ e, soap, draft, noteId, onDraft, onUse }: { e: Encounter; soap: Soap; draft: Soap | null; noteId: string; onDraft: (s: Soap | null) => void; onUse: (s: Soap) => void }) {
+  const [open, setOpen] = useState(false), [used, setUsed] = useState(false);
+  const status = useJob(draft ? null : e.job_id).data?.status;
+  useEffect(() => { if (status === "READY_FOR_REVIEW") void api.get<Note>(`/notes/${noteId}`).then((n) => onDraft(n.ai_suggestion ?? null)).catch(() => null); }, [status, noteId, onDraft]);
+  if (used) return null;
+  if (!draft) return status && status !== "READY_FOR_REVIEW" && !STOPPED.includes(status)
+    ? <Notice action={status === "AWAITING_SPEAKERS" && <ButtonLink to={`/konsultasi/${e.id}`}>Pastikan pembicara</ButtonLink>}>{status === "AWAITING_SPEAKERS" ? "Transkrip rekaman sudah siap. Pastikan siapa yang berbicara supaya draf AI bisa dibuat." : "Rekaman masih diproses. Drafnya ditawarkan di sini saat siap."}</Notice> : null;
+  return (<>
+    <Notice tone="ai" action={<Button onClick={() => setOpen(true)}>Lihat draf AI</Button>}>Draf AI dari rekaman sudah siap. Tulisan Anda tidak berubah.</Notice>
+    <Dialog open={open} onClose={() => setOpen(false)} title="Draf AI dari rekaman">
+      <pre className="whitespace-pre-wrap font-sans">{soapToText(draft)}</pre>
+      <div className="mt-4 flex flex-wrap justify-end gap-2"><Button onClick={() => setOpen(false)}>Tutup</Button>
+        <Button variant="primary" onClick={() => { onUse(fillEmpty(soap, draft)); setUsed(true); setOpen(false); }}>Isi bagian yang masih kosong</Button></div>
+    </Dialog></>);
 }
 
 function FindingList({ noteId, findings, onResolved, settled }: { noteId: string; findings: Finding[]; onResolved: (n: Note) => void; settled: boolean }) {

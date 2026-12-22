@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { READY, api } from "../api/client";
+import { api } from "../api/client";
 import type { AllergyStatus, Encounter, Patient, Triage, TriageField, VitalKey } from "../api/types";
 import { useAction, useFeature } from "../app/session";
-import { ConsentPanel, JobSteps, Recorder, useJob } from "../components/recorder";
+import { AiStatus, ConsentPanel, JobFailed, JobSteps, STOPPED, Recorder, useJob } from "../components/recorder";
 import { Badge, Button, Field, Load, Notice, PatientBar, ReasonDialog, useToast } from "../components/ui";
 import { VITALS, formatNumber, parseNumber, vitalOutOfRange } from "../lib/vitals";
 
@@ -39,14 +39,14 @@ const SourceNote = ({ row }: { row: Row }) => row.text ? (
 
 function TriageForm({ e }: { e: Encounter }) {
   const go = useNavigate(), toast = useToast();
-  const voice = useFeature(e.unit.id, "scribe.triage") && READY.ai;
+  const voice = useFeature(e.unit.id, "scribe.triage");
   const patient = useQuery({ queryKey: ["patient", e.patient.id], queryFn: () => api.get<Patient>(`/patients/${e.patient.id}`) });
   const [vit, setVit] = useState(() => Object.fromEntries(VITALS.map((v) => [v.key, toRow(e.triage?.vitals[v.key])])) as Record<VitalKey, Row>);
   const [complaint, setComplaint] = useState(() => toRow(e.triage?.chief_complaint));
   const [notes, setNotes] = useState(e.triage?.notes ?? "");
   const [allergy, setAllergy] = useState<AllergyStatus | "">("");
   const [allergies, setAllergies] = useState<{ substance: string; reaction: string }[]>([]);
-  const [job, setJob] = useState<string | null>(null);
+  const [job, setJob] = useState<string | null>(e.triage ? null : e.job_id);     // proses yang berjalan dilanjutkan setelah halaman dimuat ulang
   const jobQ = useJob(job);
   const known = patient.data?.allergies ?? [];
 
@@ -58,7 +58,8 @@ function TriageForm({ e }: { e: Encounter }) {
   });
   const ready = jobQ.data?.status === "READY_FOR_REVIEW";
   const { mutate } = fill;
-  useEffect(() => { if (ready && job) mutate(job); }, [ready, job, mutate]);
+  const recordingId = jobQ.data?.recording_id;
+  useEffect(() => { if (ready && recordingId) mutate(recordingId); }, [ready, recordingId, mutate]);
 
   const errors = Object.fromEntries(VITALS.map((v) => [v.key, vit[v.key].text && parseNumber(vit[v.key].text) == null ? "Tulis angka saja." : ""])) as Record<VitalKey, string>;
   const pending = [...Object.values(vit), complaint].filter((r) => r.text && r.confirm).length;
@@ -84,8 +85,9 @@ function TriageForm({ e }: { e: Encounter }) {
   return (
     <div className="space-y-5">
       <h1>Triase</h1>
-      {voice && <section className="card space-y-4"><h2>Isi dengan suara</h2><ConsentPanel e={e} />
-        {e.consent === "granted" && (job && !ready ? <JobSteps status={jobQ.data?.status ?? "QUEUED"} steps={["QUEUED", "TRANSCRIBING", "EXTRACTING"]} />
+      {voice && <section className="card space-y-4"><h2>Isi dengan suara</h2><AiStatus /><ConsentPanel e={e} />
+        {e.consent === "granted" && (job && jobQ.data && STOPPED.includes(jobQ.data.status) ? <JobFailed job={jobQ.data} onReset={() => setJob(null)} />
+          : job && !ready ? <JobSteps status={jobQ.data?.status ?? "QUEUED"} steps={["QUEUED", "TRANSCRIBING", "EXTRACTING"]} />
           : <Recorder encounterId={e.id} purpose="triage" onDone={setJob} />)}</section>}
       <section className="card">
         <h2>Keluhan utama</h2>

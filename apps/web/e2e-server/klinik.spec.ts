@@ -38,6 +38,21 @@ async function firstLogin(p: Page, mail: string) {
   return spare;
 }
 
+/** Mendaftarkan pasien baru ke Poli Umum dengan persetujuan rekaman. */
+async function register(p: Page, name: string, born: string) {
+  await login(p, "daftar");
+  await menu(p, "Pasien");
+  await link(p, "Pasien baru").click();
+  await p.getByLabel("Nama lengkap").fill(name);
+  await p.getByLabel("Tanggal lahir").fill(born);
+  await p.getByLabel("Jenis kelamin").selectOption("female");
+  await button(p, "Simpan pasien").click();
+  await p.getByLabel("Poli").selectOption({ label: "Poli Umum" });
+  await p.getByLabel("Pasien setuju direkam").check();
+  await button(p, "Masukkan ke antrean").click();
+  await expect(row(p, name)).toContainText("Terdaftar");
+}
+
 test("pasien baru sampai SOAP disetujui, dikoreksi, dan diekspor", async ({ page }) => {
   await login(page, "daftar", "password-yang-salah");
   await expect(page.getByRole("alert")).toBeVisible();
@@ -142,6 +157,76 @@ test("pasien baru sampai SOAP disetujui, dikoreksi, dan diekspor", async ({ page
   const file = page.waitForEvent("download");
   await link(page, "Unduh berkas JSON").click();
   expect((await file).suggestedFilename()).toMatch(/^rekam-medis-.*json$/);
+});
+
+test("rekaman suara mengisi triase dan draf SOAP, juga saat jaringan putus dan halaman ditutup", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await register(page, "Contoh Suara", "1985-05-06");
+
+  await login(page, "perawat");
+  await row(page, "Contoh Suara").getByRole("link", { name: "Mulai triase" }).click();
+  await button(page, "Identitas cocok, mulai triase").click();
+  await expect(page.getByText("Server ini memakai hasil contoh.")).toBeVisible();
+  await button(page, "Mulai rekam").click();
+  await expect(page.getByRole("timer")).toContainText("00:02");
+  await button(page, "Selesai dan proses").click();
+  await expect(page.getByText("Membuat transkrip")).toBeVisible();
+  await page.reload();                                                   // proses tetap dilanjutkan
+  await expect(page.getByLabel("Sistolik (mmHg)")).toHaveValue("120", { timeout: 20_000 });
+  const unsure = page.getByLabel(/Pastikan angkanya benar/);             // centangnya hilang setelah dipastikan
+  while (await unsure.count()) await unsure.first().click();
+  await page.getByLabel("Tidak ada alergi").check();
+  await button(page, "Konfirmasi triase").click();
+  await expect(page.getByText(/masuk antrean dokter/)).toBeVisible();
+
+  await login(page, "dokter");
+  await row(page, "Contoh Suara").getByRole("link", { name: "Buka pasien" }).click();
+  await button(page, "Identitas cocok, mulai konsultasi").click();
+  await button(page, "Mulai rekam").click();
+  await expect(page.getByRole("timer")).toContainText("00:01");
+  await context.setOffline(true);
+  await expect(page.getByText(/Jaringan terputus/)).toBeVisible({ timeout: 10_000 });
+  await menu(page, "Antrean dokter");
+  await expect(page.getByRole("dialog")).toContainText("Rekaman masih berjalan");
+  await button(page, "Hentikan dan pindah").click();
+  await context.setOffline(false);
+  await row(page, "Contoh Suara").getByRole("link").first().click();
+  await expect(page.getByText(/yang belum terkirim/)).toBeVisible();
+  await button(page, "Kirim dan proses").click();
+  await expect(page.getByText("Siapa yang berbicara?")).toBeVisible({ timeout: 20_000 });
+  await button(page, "Benar, buat draf SOAP").click();
+  await expect(page.getByRole("heading", { name: "Periksa catatan" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Paracetamol, 500 mg/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Transkrip" })).toBeVisible();
+  await expect(button(page, "Setujui catatan")).toBeDisabled();
+});
+
+test("draf AI ditawarkan tanpa menimpa tulisan dokter", async ({ page }) => {
+  test.setTimeout(60_000);
+  await register(page, "Contoh Manual", "1970-07-08");
+  await login(page, "perawat");
+  await row(page, "Contoh Manual").getByRole("link", { name: "Mulai triase" }).click();
+  await button(page, "Identitas cocok, mulai triase").click();
+  await page.getByLabel("Keluhan utama").fill("Pusing sejak pagi");
+  await page.getByLabel("Tidak ada alergi").check();
+  await button(page, "Konfirmasi triase").click();
+  await expect(page.getByText(/masuk antrean dokter/)).toBeVisible();
+
+  await login(page, "dokter");
+  await row(page, "Contoh Manual").getByRole("link", { name: "Buka pasien" }).click();
+  await button(page, "Identitas cocok, mulai konsultasi").click();
+  await button(page, "Mulai rekam").click();
+  await expect(page.getByRole("timer")).toContainText("00:01");
+  await button(page, "Selesai dan proses").click();
+  await expect(page.getByText("Siapa yang berbicara?")).toBeVisible({ timeout: 20_000 });
+  await button(page, "Tulis catatan sendiri").click();
+  await link(page, "Pastikan pembicara").click();
+  await button(page, "Benar, buat draf SOAP").click();
+  await link(page, "Buka catatan").click();
+  await button(page, "Lihat draf AI").click({ timeout: 20_000 });
+  await button(page, "Isi bagian yang masih kosong").click();
+  await expect(page.getByText("Pusing sejak pagi")).toBeVisible();
+  await expect(page.getByText(/Paracetamol, 500 mg/)).toBeVisible();
 });
 
 test("admin RS memasang MFA, mengundang dokter, dan mengatur poli", async ({ page }) => {

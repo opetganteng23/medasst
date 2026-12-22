@@ -85,8 +85,8 @@ export interface Triage {
 export type JobStatus =
   | "QUEUED" | "TRANSCRIBING" | "AWAITING_SPEAKERS" | "DEIDENTIFYING" | "EXTRACTING" | "DRAFTING" | "VALIDATING"
   | "READY_FOR_REVIEW" | "FAILED" | "CANCELLED" | "EXPIRED";
-export interface Job { id: string; encounter_id: string; status: JobStatus; error_code: string | null; retryable: boolean }
-export interface Recording { id: string; purpose: "triage" | "consultation"; status: "CREATED" | "UPLOADING" | "UPLOADED" | "VERIFIED" | "DELETED" }
+export interface Job { id: string; encounter_id: string; status: JobStatus; error_code: string | null; retryable: boolean; recording_id: string; attempts: number }
+export interface Recording { id: string; purpose: "triage" | "consultation"; status: "CREATED" | "UPLOADING" | "UPLOADED" | "VERIFIED" | "DELETED"; received?: number[] }
 export type SpeakerRole = "dokter" | "pasien" | "pendamping" | "perawat" | "lainnya" | "SPEAKER_UNKNOWN";
 export interface Segment { id: string; speaker: string; text: string; start_ms: number | null; end_ms: number | null }
 export interface Transcript {
@@ -134,6 +134,7 @@ export interface Note {
   id: string; encounter_id: string; status: NoteStatus; version: number; origin: "AI" | "MANUAL";
   soap: Soap; findings: Finding[];
   approved_by: string | null; approved_at: string | null; void_reason: string | null;
+  ai_suggestion?: Soap | null;       // draf AI yang selesai setelah dokter menulis sendiri
   simrs_outdated: boolean;           // versi sebelum koreksi sudah disalin, versi ini belum
   copied_at: string | null;          // terakhir disalin untuk SIMRS
   amend_reason: string | null; previous_id: string | null; next_id: string | null;

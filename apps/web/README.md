@@ -15,8 +15,11 @@ http://127.0.0.1:8000/static/app/klinik.html memakai tampilan yang sama, tetapi 
 akunnya dulu lewat `docs/PANDUAN_POSTGRESQL.md`, lalu `isi-simulasi.bat` untuk akun contoh.
 
 Yang sudah tersambung: login, verifikasi dua langkah, password, pasien, kunjungan, triase, pengguna, poli, jadwal, paket, hak fitur,
-log aktivitas, catatan SOAP beserta pemeriksaan keselamatan, persetujuan dan koreksi, surat, riwayat, dan ekspor rekam medis.
-Rekaman, proses AI, dashboard penggunaan, dan dashboard keamanan masih hanya ada di mode demo. Daftarnya di
+log aktivitas, catatan SOAP beserta pemeriksaan keselamatan, persetujuan dan koreksi, surat, riwayat, ekspor rekam medis, serta
+rekaman suara dan proses AI. Rekaman butuh mikrofon, dan browser hanya mengizinkannya di alamat https atau `127.0.0.1`. Suara dikirim
+per 5 detik dan disimpan di perangkat sampai server memastikan semuanya utuh, jadi jaringan putus tidak menghilangkan rekaman.
+
+Dashboard penggunaan dan dashboard keamanan masih hanya ada di mode demo. Daftarnya di
 `READY` (`src/api/client.ts`). Halaman ini tidak pernah beralih sendiri ke data demo saat server mati.
 
 ## Mengembangkan
