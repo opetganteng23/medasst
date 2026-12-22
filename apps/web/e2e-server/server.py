@@ -25,4 +25,5 @@ from medasst.db.simulasi import isi  # noqa: E402
 
 isi(create_engine(env["DATABASE_OWNER_URL"]), PASSWORD)
 os.chdir(Path(__file__).resolve().parents[3])
-os.execv(sys.executable, [sys.executable, "-m", "uvicorn", "medasst.main:app", "--port", "8010", "--log-level", "warning"])
+perintah = [sys.executable, "-m", "uvicorn", "medasst.main:app", "--port", "8010", "--log-level", "warning"]
+os.execv(sys.executable, perintah)
