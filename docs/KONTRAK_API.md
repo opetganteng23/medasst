@@ -36,13 +36,15 @@ Setelah server menerbitkan OpenAPI, OpenAPI itulah acuannya.
 | POST | `/encounters/{id}/consents` | `status, given_by, relationship, text_version` | `Encounter` |
 | PUT | `/encounters/{id}/triage` | `Triage` | `Encounter` |
 | POST | `/encounters/{id}/triage/confirm` | | `Encounter`, status menjadi `MENUNGGU_DOKTER` |
-| POST | `/encounters/{id}/recordings` | `purpose` | `Recording` |
-| POST | `/recordings/{id}/complete` | | `Job` |
+| POST | `/encounters/{id}/recordings` | `purpose, mime` | `Recording` dengan `received` |
+| GET | `/recordings/{id}` | | `Recording`, untuk melanjutkan unggahan |
+| PUT | `/recordings/{id}/chunks/{n}` | byte potongan, n mulai 0 | `Recording`. Paling besar 5 MB, aman dikirim ulang |
+| POST | `/recordings/{id}/complete` | `chunks, sha256` | `Job`, atau 409 `CHUNKS_MISSING`, `CHECKSUM_MISMATCH` |
 | GET | `/recordings/{id}/transcript` | | `Transcript` |
 | PATCH | `/recordings/{id}/speakers` | `roles` | `Job`, pekerjaan berlanjut |
 | GET | `/recordings/{id}/triage-draft` | | `Triage`, usulan dari suara |
 | GET | `/ai/jobs/{id}` | | `Job` |
-| POST | `/ai/jobs/{id}/retry` | | `Job` |
+| POST | `/ai/jobs/{id}/retry`, `/ai/jobs/{id}/cancel` | | `Job` |
 | GET, POST | `/encounters/{id}/notes` | | Semua versi, atau `Note` manual berisi data triase |
 | GET | `/notes/{id}` | | `Note` |
 | PATCH | `/notes/{id}` | `version, soap` | `Note`, atau 409 `NOTE_VERSION_CONFLICT` |
@@ -61,15 +63,18 @@ Setelah server menerbitkan OpenAPI, OpenAPI itulah acuannya.
 | GET | `/audit-logs` | | `Page<AuditEntry>` |
 | GET | `/facilities/{id}/features` | | `FacilityPackage` |
 | PATCH | `/units/{id}/features` | `feature, enabled` | `FacilityPackage` |
-| GET | `/facilities/{id}/usage?unit_id=&days=` | | `Usage` tanpa biaya |
-| GET | `/facilities/{id}/security` | | `Security` |
+| GET | `/facilities/{id}/usage?unit_id=&days=` | | `Usage` tanpa biaya. Jumlah berupa angka, `"<5"` (1 sampai 4), atau `"*"` (5 atau lebih, ditutup) |
+| GET | `/facilities/{id}/security?days=` | | `Security` beserta `indicators` |
+| GET | `/security-alerts?facility_id=` | | `Page<SecurityAlert>` |
+| POST | `/reports` | `kind` (`usage`, `security`), `format` (`xlsx`, `pptx`), `facility_id, unit_id, date_from, date_to` | `Report`. Laporan keamanan hanya `xlsx` |
+| GET | `/reports/{id}`, `/reports/{id}/download` | | `Report`, berkasnya. Dihapus setelah 24 jam |
 | GET | `/admin/catalog` | | `Page<CatalogItem>` |
 | GET | `/admin/facilities` | | `Page<{id, name, organization, units}>` |
 | GET, POST | `/admin/entitlements` | `feature, facility_id, unit_id, starts_on, ends_on, reason, contract_no` | `Page<Entitlement>`, `Entitlement` |
 | PATCH | `/admin/entitlements/{id}` | `ends_on` atau `revoked`, dan `reason` | `Entitlement` |
 | GET | `/admin/usage?facility_id=&days=` | | `Usage` dengan biaya dan galat |
 | GET | `/admin/security` | | `Security` |
-| PATCH | `/security-alerts/{id}` | `status, note` | `SecurityAlert` |
+| PATCH | `/security-alerts/{id}` | `status, note` (wajib saat menutup) | `SecurityAlert` |
 
 ## Tambahan terhadap MTS
 

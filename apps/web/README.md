@@ -19,8 +19,8 @@ log aktivitas, catatan SOAP beserta pemeriksaan keselamatan, persetujuan dan kor
 rekaman suara dan proses AI. Rekaman butuh mikrofon, dan browser hanya mengizinkannya di alamat https atau `127.0.0.1`. Suara dikirim
 per 5 detik dan disimpan di perangkat sampai server memastikan semuanya utuh, jadi jaringan putus tidak menghilangkan rekaman.
 
-Dashboard penggunaan dan dashboard keamanan masih hanya ada di mode demo. Daftarnya di
-`READY` (`src/api/client.ts`). Halaman ini tidak pernah beralih sendiri ke data demo saat server mati.
+Dashboard penggunaan dan keamanan, laporan Excel dan PowerPoint, tunda kunjungan, formulir kertas, serta penggabungan pasien ganda juga
+sudah tersambung. Halaman ini tidak pernah beralih sendiri ke data demo saat server mati.
 
 ## Mengembangkan
 

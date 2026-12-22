@@ -6,6 +6,7 @@ import type { AllergyStatus, Encounter, Patient, Triage, TriageField, VitalKey }
 import { useAction, useFeature } from "../app/session";
 import { AiStatus, ConsentPanel, JobFailed, JobSteps, STOPPED, Recorder, useJob } from "../components/recorder";
 import { Badge, Button, Field, Load, Notice, PatientBar, ReasonDialog, useToast } from "../components/ui";
+import { HoldButton, ResumeButton } from "./flow";
 import { VITALS, formatNumber, parseNumber, vitalOutOfRange } from "../lib/vitals";
 
 export function TriagePage() {
@@ -16,7 +17,7 @@ export function TriagePage() {
   const move = useAction((b: { to: string; reason?: string }) => api.post(`/encounters/${id}/transitions`, b),
     (_, b) => { if (b.to === "MENUNGGU_DOKTER") { toast("Triase dilewati. Pasien masuk antrean dokter."); go("/"); } });
   return <Load q={q}>{(e) => (<>
-    <PatientBar e={e} />
+    <PatientBar e={e}><HoldButton e={e} /></PatientBar>
     {["TERDAFTAR", "MENUNGGU_TRIASE"].includes(e.status) ? (
       <div className="card max-w-2xl space-y-4">
         <h1>Mulai triase</h1><p>Cocokkan nama dan tanggal lahir dengan pasien di depan Anda.</p>
@@ -24,7 +25,7 @@ export function TriagePage() {
           <Button onClick={() => setSkip(true)}>Lewati triase</Button></div>
         <ReasonDialog title="Lewati triase?" action="Lewati triase" open={skip} onClose={() => setSkip(false)} onSubmit={(reason) => move.mutateAsync({ to: "MENUNGGU_DOKTER", reason })} />
       </div>
-    ) : e.status === "TRIASE" ? <TriageForm e={e} /> : <Notice tone="ok">Triase kunjungan ini sudah selesai.</Notice>}
+    ) : e.status === "TRIASE" ? <TriageForm e={e} /> : e.status === "DITUNDA" ? <Notice tone="ai" action={<ResumeButton e={e} />}>Kunjungan ini sedang ditunda.</Notice> : <Notice tone="ok">Triase kunjungan ini sudah selesai.</Notice>}
   </>)}</Load>;
 }
 

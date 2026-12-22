@@ -59,10 +59,11 @@ export interface EncounterSummary {
 }
 export interface Encounter extends EncounterSummary {
   consents: Consent[]; triage: Triage | null; recording_id: string | null; job_id: string | null; note_id: string | null;
-  triage_skipped_reason: string | null;
+  triage_skipped_reason: string | null; held_from?: EncounterStatus | null; occurred_at?: string | null;
 }
 export interface EncounterInput {
   patient_id: string; unit_id: string; doctor_id: string; payer: string;
+  occurred_at?: string;              // dari formulir kertas saat sistem mati
   consent?: { status: "granted" | "refused"; given_by: string; relationship: string; text_version: string };
 }
 
@@ -165,21 +166,31 @@ export interface FacilityFeature {
 export interface FacilityPackage { features: FacilityFeature[]; quota: { used: number; limit: number | null } }     // null = tanpa batas
 export interface CatalogItem { feature: Feature; released: boolean; always_on: boolean }
 
-export interface UsageStage { key: string; label: string; count: number }
+/** Jumlah 1 sampai 4 dikirim server sebagai "<5" supaya pasien tidak bisa dikenali dari angka kecil (MTS 10.6).
+    "*" berarti 5 atau lebih, tetapi ditutup supaya "<5" di dekatnya tidak bisa dihitung dari jumlahnya. */
+export type Count = number | "<5" | "*";
+export interface UsageStage { key: string; label: string; count: Count }
 export interface UsageFeature { feature: Feature; stages: UsageStage[] }
 export interface Usage {
-  updated_at: string; active_users: number; registered: number; completed: number;
-  review_minutes: number | null; edited_percent: number | null; failed_jobs: number;
-  features: UsageFeature[]; daily: { date: string; count: number }[];
-  by_unit: { unit: Ref; facility: Ref; encounters: number; ai_notes: number; failed: number; cost_idr?: number }[];
-  cost_idr?: number;                 // hanya untuk admin aplikasi
-  errors?: { code: string; stage: JobStatus; count: number }[];
+  updated_at: string; active_users: Count; registered: Count; completed: Count;
+  review_minutes: number | null; edited_percent: number | null; failed_jobs: Count;
+  features: UsageFeature[]; daily: { date: string; count: Count }[];
+  by_unit: { unit: Ref; facility: Ref; encounters: Count; ai_notes: Count; failed: Count; cost_idr?: number | null; cost_usd?: number }[];
+  cost_usd?: number;                 // hanya untuk admin aplikasi
+  cost_idr?: number | null;          // null bila kurs belum diisi di server
+  cost_per_encounter_usd?: number | null;
+  errors?: { code: string; stage?: JobStatus; reason?: string; count: number }[];     // stage untuk admin aplikasi, reason untuk RS
+  // Hanya dari server sebenarnya.
+  recordings?: Count; ai_notes?: Count; processing_minutes?: number | null;
+  traffic?: { by_hour: Count[]; by_weekday: Count[] };
+  highlights?: string[]; recommendations?: { action: string; basis: string }[];
 }
+export interface Report { id: string; status: string; filename: string; download_url: string; expires_at: string }
 export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; target: string; result: "ok" | "denied" | "failed" }
 export interface SecurityAlert {
   id: string; at: string; severity: "SEV-1" | "SEV-2" | "SEV-3" | "SEV-4"; title: string; facility: Ref | null;
   status: "new" | "checking" | "resolved" | "not_an_issue"; note: string | null;
 }
-export interface Security { failed_logins: number; denied: number; without_mfa: number; role_changes: number; alerts: SecurityAlert[] }
+export interface Security { failed_logins: number; denied: number; without_mfa: number; role_changes: number; indicators?: { key: string; label: string; count: number }[]; alerts: SecurityAlert[] }
 
 export interface ApiErrorBody { error: { code: string; message: string; fields?: Record<string, unknown>; correlation_id?: string } }

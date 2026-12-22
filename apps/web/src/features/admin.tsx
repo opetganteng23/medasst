@@ -1,11 +1,11 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { DEMO, READY, api } from "../api/client";
-import type { AuditEntry, FacilityPackage, Page, Ref, Security, SecurityAlert, Usage } from "../api/types";
+import { DEMO, api } from "../api/client";
+import type { AuditEntry, Count, FacilityPackage, Page, Ref, Report, Security, SecurityAlert, Usage } from "../api/types";
 import { useAction, useSession } from "../app/session";
-import { Bars, Daily } from "../components/charts";
-import { Badge, Button, ButtonLink, Empty, Field, Load, Notice, PageHead, ReasonDialog, type Tone } from "../components/ui";
-import { FEATURE, JOB, date, dateTime, rupiah, time } from "../lib/labels";
+import { Bars, Columns, Daily } from "../components/charts";
+import { Badge, Button, ButtonLink, Empty, Field, Load, Notice, PageHead, ReasonDialog, type Tone, useToast } from "../components/ui";
+import { FEATURE, JOB, cost, countText, date, dateTime, daysAgo, time, today, usd } from "../lib/labels";
 
 const usePackage = () => { const { facilityId } = useSession(); return useQuery({ queryKey: ["package", facilityId], enabled: !!facilityId, queryFn: () => api.get<FacilityPackage>(`/facilities/${facilityId}/features`) }); };
 
@@ -18,25 +18,39 @@ function ExpiryNotice({ pkg }: { pkg: FacilityPackage }) {
   return <Notice tone={min <= 7 ? "bad" : "ai"}><b>{min < 0 ? `Paket sudah berakhir ${-min} hari lalu` : min === 0 ? "Paket berakhir hari ini" : `Paket berakhir ${min} hari lagi`}:</b> {names}. Hubungi admin Medasst untuk memperpanjang. Isian manual dan data lama tetap bisa dipakai.</Notice>;
 }
 
-const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="p-4"><dd className="text-3xl font-bold tabular-nums">{value}</dd><dt className="text-sm text-soft">{label}</dt></div>;
-const Stats = ({ items }: { items: [string, string | number][] }) => <dl className="grid grid-cols-2 rounded-xl border border-line bg-white sm:grid-cols-4">{items.map(([l, v]) => <Stat key={l} label={l} value={v} />)}</dl>;
+const show = (v: Count | string | null | undefined, unit = "") => (v == null ? "Belum cukup data" : typeof v === "number" || v === "*" ? `${countText(v)}${unit}` : v);
+const Stat = ({ label, value }: { label: string; value: string }) => <div className="p-4"><dd className={`font-bold tabular-nums ${value.length > 12 ? "text-lg leading-9" : "text-3xl"}`}>{value}</dd><dt className="text-sm text-soft">{label}</dt></div>;
+const Stats = ({ items }: { items: [string, Count | string | null | undefined, string?][] }) => <dl className="grid grid-cols-2 rounded-xl border border-line bg-white sm:grid-cols-4">{items.map(([l, v, u]) => <Stat key={l} label={l} value={show(v, u)} />)}</dl>;
 
 export function FacilityHome() {
   const { me, facilityId } = useSession();
   const pkg = usePackage();
-  const sec = useQuery({ queryKey: ["security", facilityId], enabled: READY.security, queryFn: () => api.get<Security>(`/facilities/${facilityId}/security`) });
-  const usage = useQuery({ queryKey: ["usage", facilityId, "", 14], enabled: READY.usage, queryFn: () => api.get<Usage>(`/facilities/${facilityId}/usage?days=14`) });
+  const sec = useQuery({ queryKey: ["security", facilityId], queryFn: () => api.get<Security>(`/facilities/${facilityId}/security`) });
+  const usage = useQuery({ queryKey: ["usage", facilityId, "", 14], queryFn: () => api.get<Usage>(`/facilities/${facilityId}/usage?days=14`) });
   return (<>
     <PageHead title={me.organization?.name ?? "Beranda"} sub={me.user.full_name} />
     <div className="space-y-5">
       {pkg.data && <ExpiryNotice pkg={pkg.data} />}
-      {!READY.usage && <div className="flex flex-wrap gap-3"><ButtonLink to="/admin/pengguna" variant="primary">Pengguna dan role</ButtonLink><ButtonLink to="/admin/fasilitas">Fasilitas dan poli</ButtonLink><ButtonLink to="/admin/paket">Paket dan fitur</ButtonLink></div>}
-      {READY.security && <Load q={sec}>{(s) => { const n = s.alerts.filter((a) => a.status === "new").length; return n ? <Notice tone="ai" action={<ButtonLink to="/admin/keamanan">Periksa</ButtonLink>}><b>{n} peringatan keamanan baru</b></Notice> : null; }}</Load>}
-      {READY.usage && <Load q={usage}>{(u) => <>
+      <Load q={sec}>{(s) => { const n = s.alerts.filter((a) => a.status === "new").length; return n ? <Notice tone="ai" action={<ButtonLink to="/admin/keamanan">Periksa</ButtonLink>}><b>{n} peringatan keamanan baru</b></Notice> : null; }}</Load>
+      <Load q={usage}>{(u) => <>
         <Stats items={[["Kunjungan, 14 hari", u.registered], ["Kunjungan selesai", u.completed], ["Pengguna aktif", u.active_users], ["Proses AI gagal", u.failed_jobs]]} />
-        <section className="card"><h2>Kunjungan per hari</h2><Daily rows={u.daily} unit="kunjungan" /></section></>}</Load>}
+        <section className="card"><h2>Kunjungan per hari</h2><Daily rows={u.daily} unit="kunjungan" /></section></>}</Load>
     </div>
   </>);
+}
+
+const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+const FORMAT = { xlsx: "Unduh Excel", pptx: "Unduh PowerPoint" };
+/** Laporan disusun server untuk pilihan yang sedang tampil. Mode demo tidak punya server, jadi tombolnya tidak ada di sana. */
+function ReportButtons({ kind, formats, days, scope }: { kind: "usage" | "security"; formats: (keyof typeof FORMAT)[]; days: number; scope: Record<string, string | null | undefined> }) {
+  const toast = useToast();
+  const make = useAction((format: string) => api.post<Report>("/reports", { kind, format, date_from: daysAgo(days - 1), date_to: today(), ...Object.fromEntries(Object.entries(scope).filter(([, v]) => v)) }), (r) => {
+    const a = document.createElement("a");
+    a.href = r.download_url; a.download = r.filename; a.click();
+    toast(`Laporan ${r.filename} diunduh.`);
+  });
+  if (DEMO) return null;
+  return <span className="flex flex-wrap gap-2">{formats.map((f) => <Button key={f} disabled={make.isPending} onClick={() => make.mutate(f)}>{make.isPending && make.variables === f ? "Menyusun laporan…" : FORMAT[f]}</Button>)}</span>;
 }
 
 export function UsagePage({ all = false }: { all?: boolean }) {
@@ -48,20 +62,26 @@ export function UsagePage({ all = false }: { all?: boolean }) {
     queryFn: () => api.get<Usage>(all ? `/admin/usage?days=${days}${scope && `&facility_id=${scope}`}` : `/facilities/${facilityId}/usage?days=${days}${scope && `&unit_id=${scope}`}`) });
   const options = all ? fac.data?.items ?? [] : units;
   return (<>
-    <PageHead title={all ? "Penggunaan semua RS" : "Penggunaan fitur"} sub="Hanya angka gabungan, tanpa data pasien." />
+    <PageHead title={all ? "Penggunaan semua RS" : "Penggunaan fitur"} sub="Hanya angka gabungan, tanpa data pasien. Jumlah 1 sampai 4 ditulis <5, dan 5+ berarti angkanya ditutup supaya <5 di dekatnya tidak bisa dihitung."
+      action={<ReportButtons kind="usage" formats={["xlsx", "pptx"]} days={days} scope={all ? { facility_id: scope } : { facility_id: facilityId, unit_id: scope }} />} />
     <div className="mb-5 grid max-w-xl gap-4 sm:grid-cols-2">
       <Field label={all ? "Fasilitas" : "Poli"}><select className="field" value={scope} onChange={(e) => setScope(e.target.value)}><option value="">{all ? "Semua fasilitas" : "Semua poli"}</option>{options.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
       <Field label="Periode"><select className="field" value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 14, 30].map((d) => <option key={d} value={d}>{d} hari terakhir</option>)}</select></Field>
     </div>
     <Load q={q}>{(u) => (
       <div className="space-y-5">
-        <Stats items={[["Kunjungan", u.registered], ["Selesai", u.completed], ["Pengguna aktif", u.active_users], u.cost_idr != null ? ["Biaya AI", rupiah(u.cost_idr)] : ["Proses AI gagal", u.failed_jobs]]} />
+        <Stats items={[["Kunjungan", u.registered], ["Selesai", u.completed], ["Pengguna aktif", u.active_users], all ? ["Biaya AI", cost(u)] : ["Proses AI gagal", u.failed_jobs]]} />
+        {u.recordings !== undefined && <Stats items={[["Konsultasi direkam", u.recordings], ["Draf SOAP disetujui", u.ai_notes], ["Waktu menyetujui draf", u.review_minutes, " menit"], all ? ["Biaya per konsultasi", u.cost_per_encounter_usd == null ? null : usd(u.cost_per_encounter_usd)] : ["Isian AI yang diubah dokter", u.edited_percent, "%"]]} />}
+        {!!u.highlights?.length && <section className="card"><h2>Poin utama</h2><ul className="mt-2 list-disc space-y-1 pl-5">{u.highlights.map((x) => <li key={x}>{x}</li>)}</ul>
+          {!!u.recommendations?.length && <><h2 className="mt-5">Saran tindakan</h2><ul className="mt-2 divide-y divide-line">{u.recommendations.map((x) => <li key={x.action} className="py-2"><b>{x.action}.</b> <span className="text-soft">{x.basis}</span></li>)}</ul></>}</section>}
         <section className="card"><h2>Kunjungan per hari</h2><Daily rows={u.daily} unit="kunjungan" /></section>
+        {u.traffic && <div className="grid gap-5 lg:grid-cols-2"><section className="card"><h2>Jam ramai</h2><Columns rows={u.traffic.by_hour.map((count, h) => ({ key: String(h), label: `pukul ${String(h).padStart(2, "0")}.00`, count }))} unit="kunjungan" per="jam" /></section>
+          <section className="card"><h2 className="mb-3">Hari ramai</h2><Bars rows={u.traffic.by_weekday.map((value, i) => ({ key: String(i), label: DAYS[i], value }))} /></section></div>}
         {u.features.map((f) => <section key={f.feature} className="card"><h2 className="mb-3">{FEATURE[f.feature]}</h2><Bars rows={f.stages.map((s) => ({ key: s.key, label: s.label, value: s.count }))} /></section>)}
         <section className="card overflow-x-auto"><h2>Per poli</h2>
           <table className="mt-2 w-full tabular-nums"><thead><tr className="border-b border-line"><th className="th">Poli</th><th className="th text-right!">Kunjungan</th><th className="th text-right!">SOAP AI disetujui</th><th className="th text-right!">Gagal</th>{all && <th className="th text-right!">Biaya</th>}</tr></thead>
-            <tbody>{u.by_unit.map((r) => <tr key={r.unit.id} className="border-b border-line last:border-0"><td className="td">{r.unit.name}{all && <span className="block text-sm text-soft">{r.facility.name}</span>}</td><td className="td text-right">{r.encounters}</td><td className="td text-right">{r.ai_notes}</td><td className="td text-right">{r.failed}</td>{all && <td className="td text-right">{rupiah(r.cost_idr ?? 0)}</td>}</tr>)}</tbody></table></section>
-        {u.errors && u.errors.length > 0 && <section className="card"><h2>Galat</h2><ul>{u.errors.map((e) => <li key={e.code} className="py-1"><code>{e.code}</code> di tahap {JOB[e.stage].toLowerCase()}: {e.count} kali</li>)}</ul></section>}
+            <tbody>{u.by_unit.map((r) => <tr key={r.unit.id} className="border-b border-line last:border-0"><td className="td">{r.unit.name}{all && <span className="block text-sm text-soft">{r.facility.name}</span>}</td><td className="td text-right">{countText(r.encounters)}</td><td className="td text-right">{countText(r.ai_notes)}</td><td className="td text-right">{countText(r.failed)}</td>{all && <td className="td text-right">{cost(r)}</td>}</tr>)}</tbody></table></section>
+        {u.errors && u.errors.length > 0 && <section className="card"><h2>Galat</h2><ul>{u.errors.map((e) => <li key={`${e.code}${e.stage}`} className="py-1">{e.stage ? <><code>{e.code}</code> di tahap {JOB[e.stage].toLowerCase()}</> : e.reason}: {e.count} kali</li>)}</ul></section>}
         <p className="text-sm text-soft">Diperbarui pukul {time(u.updated_at)}</p>
       </div>)}</Load>
   </>);
@@ -87,21 +107,22 @@ export function PackagePage() {
 
 const ALERT: Record<SecurityAlert["status"], [string, Tone]> = { new: ["Baru", "bad"], checking: ["Diperiksa", "ai"], resolved: ["Selesai", "ok"], not_an_issue: ["Bukan masalah", "neutral"] };
 export function SecurityPage({ all = false }: { all?: boolean }) {
-  const { facilityId } = useSession();
+  const { facilityId, is } = useSession();
+  const manage = all || is("facility_admin");
   const q = useQuery({ queryKey: ["security", all ? "all" : facilityId], queryFn: () => api.get<Security>(all ? "/admin/security" : `/facilities/${facilityId}/security`) });
   const [closing, setClosing] = useState<{ a: SecurityAlert; status: "resolved" | "not_an_issue" } | null>(null);
   const set = useAction((b: { id: string; status: string; note?: string }) => api.patch(`/security-alerts/${b.id}`, b));
   return (<>
-    <PageHead title={all ? "Keamanan semua RS" : "Keamanan"} />
+    <PageHead title={all ? "Keamanan semua RS" : "Keamanan"} action={<ReportButtons kind="security" formats={["xlsx"]} days={30} scope={{ facility_id: all ? "" : facilityId }} />} />
     <Load q={q}>{(s) => (
-      <div className="space-y-5"><Stats items={[["Login gagal", s.failed_logins], ["Akses ditolak", s.denied], ["Akun tanpa MFA", s.without_mfa], ["Perubahan pengguna", s.role_changes]]} />
+      <div className="space-y-5">{s.indicators ? <section className="card"><h2>30 hari terakhir</h2><dl className="mt-2 grid gap-x-8 sm:grid-cols-2">{s.indicators.map((x) => <div key={x.key} className="flex justify-between gap-4 border-b border-line py-2"><dt>{x.label}</dt><dd className="font-bold tabular-nums">{countText(x.count)}</dd></div>)}</dl></section> : <Stats items={[["Login gagal", s.failed_logins], ["Akses ditolak", s.denied], ["Akun tanpa MFA", s.without_mfa], ["Perubahan pengguna", s.role_changes]]} />}
         <h2>Peringatan</h2>
         {s.alerts.length ? <ul className="divide-y divide-line rounded-xl border border-line bg-white">{s.alerts.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"><b className="w-16">{a.severity}</b>
             <div className="min-w-0 flex-1 basis-60">{a.title}<div className="text-sm text-soft">{dateTime(a.at)}{all && `, ${a.facility?.name ?? "Platform"}`}{a.note && `. ${a.note}`}</div></div>
             <Badge tone={ALERT[a.status][1]}>{ALERT[a.status][0]}</Badge>
-            <span className="flex">{a.status === "new" && <Button variant="quiet" onClick={() => set.mutate({ id: a.id, status: "checking" })}>Periksa</Button>}
-              {["new", "checking"].includes(a.status) && <><Button variant="quiet" onClick={() => setClosing({ a, status: "resolved" })}>Selesai</Button><Button variant="quiet" onClick={() => setClosing({ a, status: "not_an_issue" })}>Bukan masalah</Button></>}</span>
+            {manage && <span className="flex">{a.status === "new" && <Button variant="quiet" onClick={() => set.mutate({ id: a.id, status: "checking" })}>Periksa</Button>}
+              {["new", "checking"].includes(a.status) && <><Button variant="quiet" onClick={() => setClosing({ a, status: "resolved" })}>Selesai</Button><Button variant="quiet" onClick={() => setClosing({ a, status: "not_an_issue" })}>Bukan masalah</Button></>}</span>}
           </li>))}</ul> : <Empty>Tidak ada peringatan.</Empty>}
       </div>)}</Load>
     <ReasonDialog title="Tutup peringatan" action="Tutup peringatan" open={!!closing} onClose={() => setClosing(null)} onSubmit={(note) => set.mutateAsync({ id: closing!.a.id, status: closing!.status, note })} />

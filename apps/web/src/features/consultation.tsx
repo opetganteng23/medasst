@@ -6,6 +6,7 @@ import type { Encounter, Facility, Job, SpeakerRole, Transcript } from "../api/t
 import { useAction, useFeature, useSession } from "../app/session";
 import { AiStatus, ConsentPanel, JobFailed, JobSteps, STOPPED, Recorder, useJob } from "../components/recorder";
 import { Button, ButtonLink, Load, Notice, PatientBar, ReasonDialog } from "../components/ui";
+import { HoldButton, ResumeButton } from "./flow";
 import { Overview } from "./overview";
 
 export function Consultation() {
@@ -17,7 +18,8 @@ export function Consultation() {
   const start = useAction((reason?: string) => api.post(`/encounters/${id}/transitions`, { to: "KONSULTASI", reason }));
   const manual = useAction(() => api.post(`/encounters/${id}/notes`), () => go(`/catatan/${id}`));
   return <Load q={q}>{(e) => (<>
-    <PatientBar e={e} />
+    <PatientBar e={e}><HoldButton e={e} /></PatientBar>
+    {e.status === "DITUNDA" && <div className="mb-5"><Notice tone="ai" action={<ResumeButton e={e} />}>Kunjungan ini sedang ditunda.</Notice></div>}
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Overview e={e} />
       <div className="space-y-5">

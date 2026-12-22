@@ -1,4 +1,4 @@
-import type { ConsentStatus, EncounterStatus, Feature, JobStatus, Role } from "../api/types";
+import type { ConsentStatus, Count, EncounterStatus, Feature, JobStatus, Role } from "../api/types";
 
 export const ROLE: Record<Role | "platform_admin", string> = {
   organization_admin: "Admin organisasi", facility_admin: "Admin RS", manager: "Manajer", auditor: "Auditor", registration: "Pendaftaran",
@@ -27,8 +27,13 @@ const fmt = (o: Intl.DateTimeFormatOptions) => (iso: string) => new Intl.DateTim
 export const date = fmt({ day: "numeric", month: "short", year: "numeric" });
 export const time = fmt({ hour: "2-digit", minute: "2-digit" });
 export const dateTime = fmt({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** "*" dari server berarti 5 atau lebih yang nilainya ditutup. */
+export const countText = (n: Count) => (n === "*" ? "5+" : typeof n === "number" ? n.toLocaleString("id-ID") : n);
+export const usd = (n: number) => `US$ ${n.toLocaleString("id-ID", { maximumFractionDigits: n < 1 ? 3 : 2 })}`;
+export const cost = (x: { cost_idr?: number | null; cost_usd?: number }) => x.cost_idr != null ? rupiah(x.cost_idr) : usd(x.cost_usd ?? 0);
 export const rupiah = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
-export const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+export const daysAgo = (n: number) => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000 - n * 86400000).toISOString().slice(0, 10); };
+export const today = () => daysAgo(0);
 export function age(birth: string): string {
   const [y, m, d] = birth.split("-").map(Number), n = new Date();
   const months = (n.getFullYear() - y) * 12 + n.getMonth() + 1 - m - (n.getDate() < d ? 1 : 0);

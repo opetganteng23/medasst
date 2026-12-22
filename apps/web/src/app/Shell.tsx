@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { DEMO, READY, api } from "../api/client";
+import { DEMO, api } from "../api/client";
 import type { Role } from "../api/types";
 import { useToast } from "../components/ui";
 import { ROLE } from "../lib/labels";
@@ -15,15 +15,16 @@ const MENU: { to: string; label: string; roles: (Role | "platform_admin")[]; rea
   { to: "/antrean", label: "Papan antrean", roles: ["registration"] },
   { to: "/triase", label: "Antrean triase", roles: ["nurse"] },
   { to: "/dokter", label: "Antrean dokter", roles: ["doctor"] },
-  { to: "/admin/penggunaan", label: "Penggunaan", roles: ["facility_admin"], ready: READY.usage },
+  { to: "/formulir-kertas", label: "Formulir kertas", roles: ["registration", "nurse", "doctor"] },
+  { to: "/admin/penggunaan", label: "Penggunaan", roles: ["facility_admin", "manager", "auditor"] },
   { to: "/admin/paket", label: "Paket dan fitur", roles: ["facility_admin"] },
   { to: "/admin/pengguna", label: "Pengguna dan role", roles: ["facility_admin"] },
   { to: "/admin/fasilitas", label: "Fasilitas dan poli", roles: ["facility_admin"] },
-  { to: "/admin/keamanan", label: "Keamanan", roles: ["facility_admin"], ready: READY.security },
+  { to: "/admin/keamanan", label: "Keamanan", roles: ["facility_admin", "auditor"] },
   { to: "/admin/log", label: "Log aktivitas", roles: ["facility_admin", "auditor"] },
   { to: "/dev/fitur", label: "Hak fitur", roles: ["platform_admin"] },
-  { to: "/dev/penggunaan", label: "Penggunaan semua RS", roles: ["platform_admin"], ready: READY.usage },
-  { to: "/dev/keamanan", label: "Keamanan", roles: ["platform_admin"], ready: READY.security },
+  { to: "/dev/penggunaan", label: "Penggunaan semua RS", roles: ["platform_admin"] },
+  { to: "/dev/keamanan", label: "Keamanan", roles: ["platform_admin"] },
 ];
 
 export function Shell() {

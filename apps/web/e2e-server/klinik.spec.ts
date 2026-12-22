@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
 const PASSWORD = "simulasi-e2e-1234";
@@ -229,6 +230,56 @@ test("draf AI ditawarkan tanpa menimpa tulisan dokter", async ({ page }) => {
   await expect(page.getByText(/Paracetamol, 500 mg/)).toBeVisible();
 });
 
+test("kunjungan ditunda, formulir kertas, dan data pasien ganda", async ({ page }) => {
+  await register(page, "Contoh Tunda", "1977-01-02");
+  await row(page, "Contoh Tunda").getByRole("button", { name: "Tunda" }).click();
+  await page.getByLabel("Alasan menunda").fill("Pasien ke laboratorium");
+  await button(page, "Tunda kunjungan").click();
+  await expect(row(page, "Contoh Tunda")).toContainText("Ditunda");
+  await row(page, "Contoh Tunda").getByRole("button", { name: "Lanjutkan kunjungan" }).click();
+  await expect(row(page, "Contoh Tunda")).toContainText("Terdaftar");
+  await menu(page, "Formulir kertas");
+  await expect(page.getByText("Formulir pelayanan saat sistem mati")).toBeVisible();
+
+  // Nama dan tanggal lahir yang sama: petugas yakin orangnya berbeda, lalu ternyata data ganda.
+  await menu(page, "Pasien");
+  await link(page, "Pasien baru").click();
+  await page.getByLabel("Nama lengkap").fill("Contoh Tunda");
+  await page.getByLabel("Tanggal lahir").fill("1977-01-02");
+  await page.getByLabel("Jenis kelamin").selectOption("female");
+  await button(page, "Simpan pasien").click();
+  await button(page, /simpan pasien baru/).click();
+  const old = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  await page.getByLabel("Poli").selectOption({ label: "Poli Umum" });
+  await page.getByLabel(/dimasukkan dari formulir kertas/).check();
+  await page.getByLabel("Waktu kejadian").fill(`${old}T09:30`);
+  await button(page, "Masukkan ke antrean").click();
+  await expect(page.getByRole("heading", { name: "Pendaftaran" })).toBeVisible();
+  await expect(row(page, "Contoh Tunda")).toHaveCount(1);
+  await page.getByLabel("Tanggal").fill(old);
+  await expect(row(page, "Contoh Tunda")).toHaveCount(1);
+  await row(page, "Contoh Tunda").getByRole("button", { name: "Batalkan" }).click();
+  await page.getByLabel("Alasan").fill("Salah memasukkan formulir");
+  await button(page, "Batalkan kunjungan").click();
+  await expect(row(page, "Contoh Tunda")).toContainText("Batal");
+
+  await login(page, "rekammedis");
+  await menu(page, "Pasien");
+  await page.getByLabel(/^Cari nama/).fill("contoh tunda");
+  await expect(row(page, "Contoh Tunda")).toHaveCount(2);
+  const mrn = (text: string) => text.match(/No\. RM (\d+)/)![1];
+  const rows = await row(page, "Contoh Tunda").allInnerTexts();
+  const newest = rows.map(mrn).sort().at(-1)!;
+  await row(page, `No. RM ${newest}`).getByRole("link", { name: "Gabungkan data ganda" }).click();
+  await button(page, "Cari").click();
+  await button(page, "Gabungkan ke sini").click();
+  await page.getByLabel("Alasan penggabungan").fill("Terdaftar dua kali saat sistem mati");
+  await button(page, "Gabungkan").last().click();
+  await expect(page.getByText(/Data digabung ke Contoh Tunda/)).toBeVisible();
+  await page.getByLabel(/^Cari nama/).fill("contoh tunda");
+  await expect(row(page, "Contoh Tunda")).toHaveCount(1);
+});
+
 test("admin RS memasang MFA, mengundang dokter, dan mengatur poli", async ({ page }) => {
   const spare = await firstLogin(page, "admin");
   await menu(page, "Pengguna dan role");
@@ -266,7 +317,20 @@ test("admin RS memasang MFA, mengundang dokter, dan mengatur poli", async ({ pag
   await expect(page.getByText("Mati")).toBeVisible();
   await menu(page, "Log aktivitas");
   await expect(page.getByRole("cell", { name: "feature.toggle" })).toBeVisible();
-  await expect(page.getByRole("navigation").getByRole("link", { name: "Keamanan" })).toBeHidden();    // belum ada di server
+  await menu(page, "Penggunaan");
+  await expect(page.getByRole("heading", { name: "Jam ramai" })).toBeVisible();
+  for (const [name, file] of [["Unduh Excel", ".xlsx"], ["Unduh PowerPoint", ".pptx"]]) {
+    const saved = page.waitForEvent("download");
+    await button(page, name).click();
+    const d = await saved;
+    expect(d.suggestedFilename()).toContain(file);
+    expect(readFileSync(await d.path()).subarray(0, 2).toString()).toBe("PK");     // berkas Office utuh, bukan halaman galat
+  }
+  await menu(page, "Keamanan");
+  await expect(page.getByText("Akun aktif tanpa verifikasi dua langkah")).toBeVisible();
+  const saved = page.waitForEvent("download");
+  await button(page, "Unduh Excel").click();
+  expect((await saved).suggestedFilename()).toContain(".xlsx");
 
   // Masuk lagi memakai kode cadangan, lalu undangan dibuka oleh dokternya.
   await login(page, "admin");
@@ -298,6 +362,10 @@ test("developer membuka dan menutup fitur", async ({ page }) => {
   await page.getByLabel("Alasan").fill("Uji coba selesai");
   await button(page, "Tutup fitur").click();
   await expect(soap.getByRole("button", { name: "Buka" })).toBeVisible();
+  await menu(page, "Penggunaan semua RS");
+  await expect(page.getByText("Biaya AI")).toBeVisible();
+  await menu(page, "Keamanan");
+  await expect(page.getByText("Akses tim Medasst")).toBeVisible();
 });
 
 test("role lain, akun sendiri, dan sesi yang berakhir", async ({ page }) => {
@@ -305,6 +373,8 @@ test("role lain, akun sendiri, dan sesi yang berakhir", async ({ page }) => {
   await expect(link(page, "Cari pasien")).toBeVisible();
   await login(page, "manajer");
   await expect(page.getByRole("heading", { name: "Manajer RS (contoh)" })).toBeVisible();
+  await link(page, "Buka penggunaan").click();
+  await expect(page.getByRole("heading", { name: "Per poli" })).toBeVisible();
   await link(page, "Akun saya").click();
   await expect(page.getByText("Perangkat ini")).toBeVisible();
   await page.goto("#/pasien");
