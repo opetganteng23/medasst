@@ -155,6 +155,18 @@ class RS:
             s.flush()
             return e.id
 
+    def kunjungan(self, dokter, unit="unit", consent="granted", **pasien):
+        """Pasien baru dengan kunjungan TERDAFTAR."""
+        c = self.masuk("registration", unit=unit)
+        x = c.post("patients", json={"full_name": "Budi Santoso", "birth_date": "1980-05-01", "sex": "male",
+                                     "duplicate_confirmed": True, **pasien}).json()
+        r = c.post("encounters", json={
+            "patient_id": x["id"], "unit_id": str(getattr(self, unit)), "doctor_id": str(dokter.uid), "payer": "Umum",
+            "consent": consent and {"status": consent, "given_by": "Budi", "relationship": "pasien",
+                                    "text_version": "0"}})
+        assert r.status_code == 201, r.text
+        return r.json()
+
     def baca(self, stmt):
         with tenant_session(self.ctx, self.pg) as s:
             hasil = s.scalars(stmt).all()

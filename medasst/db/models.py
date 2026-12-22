@@ -372,3 +372,77 @@ class Allergy(_Fasilitas, Base):
     recorded_by: Mapped[UUID]
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))     # salah catat, tidak dihapus
     voided_reason: Mapped[str | None] = mapped_column(Text)
+
+
+ENCOUNTER_STATUS = ("TERDAFTAR", "MENUNGGU_TRIASE", "TRIASE", "MENUNGGU_DOKTER", "KONSULTASI", "MENUNGGU_REVIEW",
+                    "SELESAI", "BATAL", "DITUNDA")
+
+
+def _encounter_fk(tabel: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["organization_id", "facility_id", "encounter_id"],
+                                ["encounters.organization_id", "encounters.facility_id", "encounters.id"],
+                                name=f"fk_{tabel}_encounter")
+
+
+class Encounter(_Fasilitas, Base):
+    """Kunjungan rawat jalan."""
+    __tablename__ = "encounters"
+    __table_args__ = (
+        _patient_fk("encounters"), _unit_fk("encounters"), _user_fk("encounters", "doctor_id"),
+        _user_fk("encounters", "created_by"),
+        UniqueConstraint("organization_id", "facility_id", "id", name="uq_encounters_scope_id"),
+        UniqueConstraint("unit_id", "visit_date", "queue_no", name="uq_encounters_queue"),
+        Index("ix_encounters_patient", "patient_id"),
+        CheckConstraint(_in("status", ENCOUNTER_STATUS), name="ck_encounters_status"),
+        CheckConstraint("(status = 'DITUNDA') = (held_from IS NOT NULL)", name="ck_encounters_held"))
+    patient_id: Mapped[UUID]
+    unit_id: Mapped[UUID]
+    doctor_id: Mapped[UUID]
+    payer: Mapped[str] = mapped_column(Text)
+    visit_date: Mapped[date]                            # tanggal di zona waktu fasilitas
+    queue_no: Mapped[int]
+    status: Mapped[str] = mapped_column(Text, server_default="TERDAFTAR")
+    held_from: Mapped[str | None] = mapped_column(Text)  # status sebelum ditunda
+    triage_skipped_reason: Mapped[str | None] = mapped_column(Text)
+    occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # disalin dari formulir kertas
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[UUID]
+
+
+class EncounterEvent(_Fasilitas, Base):
+    """Riwayat perpindahan status. Hanya bertambah."""
+    __tablename__ = "encounter_events"
+    __table_args__ = (_encounter_fk("encounter_events"), _user_fk("encounter_events", "actor_id"),
+                      Index("ix_encounter_events_encounter", "encounter_id"))
+    encounter_id: Mapped[UUID]
+    from_status: Mapped[str] = mapped_column(Text)
+    to_status: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[UUID]
+
+
+class Consent(_Fasilitas, Base):
+    """Persetujuan rekaman. Hanya bertambah: pencabutan adalah baris baru, dan yang terakhir yang berlaku."""
+    __tablename__ = "consents"
+    __table_args__ = (_encounter_fk("consents"), _user_fk("consents", "recorded_by"),
+                      Index("ix_consents_encounter", "encounter_id", "created_at"),
+                      CheckConstraint(_in("status", ("granted", "refused", "withdrawn")), name="ck_consents_status"))
+    encounter_id: Mapped[UUID]
+    status: Mapped[str] = mapped_column(Text)
+    given_by: Mapped[str] = mapped_column(Text)
+    relationship: Mapped[str] = mapped_column(Text)
+    text_version: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)             # teks yang dibacakan saat itu
+    recorded_by: Mapped[UUID]
+
+
+class Triage(_Fasilitas, Base):
+    __tablename__ = "triages"
+    __table_args__ = (_encounter_fk("triages"), _user_fk("triages", "updated_by"), _user_fk("triages", "confirmed_by"),
+                      UniqueConstraint("encounter_id", name="uq_triages_encounter"),
+                      CheckConstraint("(confirmed_at IS NULL) = (confirmed_by IS NULL)", name="ck_triages_confirmed"))
+    encounter_id: Mapped[UUID]
+    data: Mapped[dict] = mapped_column(JSONB)
+    updated_by: Mapped[UUID]
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_by: Mapped[UUID | None]

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from .. import crypto
 from ..auth.service import Principal
-from ..db.models import Allergy, Counter, Patient, User
+from ..db.models import Allergy, Counter, Encounter, Patient, User
 from .core import Cursor, Limit, audit, idempotent, items, page, permission, tx
 from .errors import ApiError, not_found
 
@@ -328,6 +328,9 @@ def merge(patient_id: UUID, body: MergeIn, p: Principal = permission("patient.me
             raise not_found("Pasien")
         if asal.nik_index and tujuan.nik_index and asal.nik_index != tujuan.nik_index:
             raise ApiError(409, "NIK_MISMATCH", "NIK kedua pasien berbeda, jadi tidak bisa digabung.")
+        if s.scalar(select(Encounter.id).where(Encounter.patient_id == asal.id,
+                                               Encounter.status.not_in(("SELESAI", "BATAL"))).limit(1)):
+            raise ApiError(409, "ENCOUNTER_OPEN", "Selesaikan dulu kunjungan pasien ini yang masih berjalan.")
         nik = crypto.decrypt(asal.nik, asal.organization_id, "nik")
         asal.merged_into_id, asal.merge_reason, asal.merged_at = tujuan.id, body.reason, func.now()
         s.flush()
