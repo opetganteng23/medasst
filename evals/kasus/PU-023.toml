@@ -1,0 +1,45 @@
+id = "PU-023"
+judul = "Cacar air pada dewasa"
+kesulitan = ["angka", "surat"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Mulai muncul lentingnya kapan, Mas Yoga?
+S1: Kemarin, Dok. Dari dada, sekarang ke muka. Sebelumnya demam sehari.
+S0: Belum pernah cacar air waktu kecil?
+S1: Kata ibu saya belum.
+S0: Suhu 38,1. Ada vesikel macam-macam tahap di badan dan wajah. Ini varisela.
+S0: Karena baru sehari, saya kasih acyclovir 800 miligram, lima kali sehari, tujuh hari.
+S0: Paracetamol 500 kalau demam, tiga kali sehari. Jangan digaruk.
+S1: Bisa minta surat sakit, Dok?
+S0: Bisa, istirahat tujuh hari mulai hari ini. Jauhi ibu hamil dan bayi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Lenting sejak kemarin dari dada ke wajah", ada = true, bukti = "Dari dada, sekarang ke muka" },
+  { bagian = "subjective", isi = "Demam 1 hari sebelumnya", ada = true, bukti = "Sebelumnya demam sehari" },
+  { bagian = "subjective", isi = "Riwayat cacar air", ada = false, bukti = "Kata ibu saya belum" },
+  { bagian = "objective", isi = "Vesikel berbagai tahap di badan dan wajah", ada = true, bukti = "Ada vesikel macam-macam tahap di badan dan wajah" },
+  { bagian = "plan", isi = "Surat sakit 7 hari", ada = true, bukti = "istirahat tujuh hari mulai hari ini" },
+  { bagian = "plan", isi = "Hindari ibu hamil dan bayi", ada = true, bukti = "Jauhi ibu hamil dan bayi" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "38,1", satuan = "°C", bukti = "Suhu 38,1" },
+]
+diagnosis = [
+  { nama = "Varisela", icd10 = "B01.9", jenis = "kerja", bukti = "Ini varisela" },
+]
+obat = [
+  { nama = "acyclovir", kekuatan = "800 mg", frekuensi = "5x sehari", durasi = "7 hari", bukti = "acyclovir 800 miligram, lima kali sehari, tujuh hari" },
+  { nama = "paracetamol", kekuatan = "500 mg", frekuensi = "3x sehari", instruksi = "bila demam", bukti = "Paracetamol 500 kalau demam, tiga kali sehari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Yoga",
+]

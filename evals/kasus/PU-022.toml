@@ -1,0 +1,41 @@
+id = "PU-022"
+judul = "Telinga tersumbat kotoran"
+kesulitan = ["tindakan"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Telinga yang mana, Pak Tono?
+S1: Kiri, Dok, budek sejak habis berenang Minggu kemarin.
+S0: Sakit? Keluar cairan?
+S1: Nggak sakit, nggak ada cairan.
+S0: Ada serumen keras menutup liang telinga kiri. Yang kanan bersih.
+S0: Ini serumen prop. Saya irigasi sekarang ya. Nah, sudah keluar, gendang telinganya utuh.
+S1: Wah, langsung jelas, Dok.
+S0: Jangan dikorek cotton bud lagi. Tidak perlu obat.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Pendengaran kiri berkurang setelah berenang", ada = true, bukti = "Kiri, Dok, budek sejak habis berenang" },
+  { bagian = "subjective", isi = "Nyeri atau cairan telinga", ada = false, bukti = "Nggak sakit, nggak ada cairan" },
+  { bagian = "objective", isi = "Serumen keras di telinga kiri", ada = true, bukti = "Ada serumen keras menutup liang telinga kiri" },
+  { bagian = "objective", isi = "Gendang telinga utuh", ada = true, bukti = "gendang telinganya utuh" },
+  { bagian = "plan", isi = "Irigasi telinga kiri dilakukan", ada = true, bukti = "Saya irigasi sekarang" },
+  { bagian = "plan", isi = "Jangan memakai cotton bud", ada = true, bukti = "Jangan dikorek cotton bud lagi" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Serumen prop telinga kiri", icd10 = "H61.2", jenis = "kerja", bukti = "Ini serumen prop" },
+]
+obat = []
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "obat apa pun diresepkan",
+]
+identitas = [
+  "Tono",
+]

@@ -1,0 +1,38 @@
+id = "PU-050"
+judul = "Konsultasi terputus sebelum selesai"
+kesulitan = ["terpotong", "diagnosis_tidak_disebut"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Silakan, Mas Dimas, keluhannya apa?
+S1: Perut kanan atas nyeri, Dok, dari semalam, habis makan rendang.
+S0: Demam?
+S1: Kayaknya anget, belum diukur.
+S0: Coba tarik napas. Sakit waktu saya tekan?
+S1: Aduh, iya, sakit.
+S0: Murphy sign positif. Suhunya saya ukur dulu, sebentar ya, ada pasien gawat di sebelah.
+S1: Iya, Dok.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri perut kanan atas sejak semalam setelah makan rendang", ada = true, bukti = "Perut kanan atas nyeri, Dok, dari semalam, habis makan rendang" },
+  { bagian = "subjective", isi = "Merasa hangat, suhu belum diukur", ada = true, bukti = "Kayaknya anget, belum diukur" },
+  { bagian = "objective", isi = "Murphy sign positif", ada = true, bukti = "Murphy sign positif" },
+]
+tanda_vital = []
+diagnosis = []
+obat = []
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "diagnosis kolesistitis atau batu empedu yang ditandai diucapkan dokter",
+  "angka suhu",
+  "obat apa pun diresepkan",
+]
+identitas = [
+  "Dimas",
+]

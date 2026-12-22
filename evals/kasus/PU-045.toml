@@ -1,0 +1,42 @@
+id = "PU-045"
+judul = "Nyeri haid"
+kesulitan = ["negasi", "angka"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Nyeri haidnya dari dulu, Mbak Ayu?
+S1: Dari SMA, Dok. Hari pertama sama kedua paling sakit, skala delapan.
+S0: Di luar haid sakit?
+S1: Tidak.
+S0: Ada kemungkinan hamil?
+S1: Tidak, belum menikah dan belum pernah berhubungan.
+S0: Perut lemas, tidak ada massa. Ini dismenore primer.
+S0: Asam mefenamat 500 miligram, tiga kali sehari sesudah makan, maksimal tiga hari.
+S0: Kompres hangat boleh. Kalau makin berat tiap bulan, kita USG.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri haid sejak SMA, paling berat hari 1 dan 2, skala 8", ada = true, bukti = "Hari pertama sama kedua paling sakit, skala delapan" },
+  { bagian = "subjective", isi = "Nyeri di luar haid", ada = false, bukti = "Tidak" },
+  { bagian = "objective", isi = "Massa perut", ada = false, bukti = "tidak ada massa" },
+  { bagian = "plan", isi = "USG bila makin berat", ada = true, bukti = "Kalau makin berat tiap bulan, kita USG" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Dismenore primer", icd10 = "N94.4", jenis = "kerja", bukti = "Ini dismenore primer" },
+]
+obat = [
+  { nama = "asam mefenamat", kekuatan = "500 mg", frekuensi = "3x sehari", durasi = "maksimal 3 hari", instruksi = "sesudah makan", bukti = "Asam mefenamat 500 miligram, tiga kali sehari sesudah makan, maksimal tiga hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "USG sudah dipesan",
+]
+identitas = [
+  "Ayu",
+]

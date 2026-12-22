@@ -1,0 +1,45 @@
+id = "PU-040"
+judul = "Demam anak setelah imunisasi"
+kesulitan = ["pendamping", "angka"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Adiknya umur berapa, Bu?
+S1: Empat bulan, Dok, namanya Kirana. Demam dari semalam habis suntik DPT kemarin pagi.
+S0: Masih mau menyusu? Kejang?
+S1: Menyusu mau. Kejang tidak.
+S0: Suhu 38,3, berat enam koma lima kilo. Bekas suntikan agak merah, aktif, tidak sesak.
+S0: Ini reaksi demam setelah imunisasi, biasa terjadi.
+S0: Paracetamol drops, nol koma enam mili, tiap enam jam kalau demam. Bukan enam mili ya, nol koma enam.
+S0: Kalau demam lebih dari dua hari, kejang, atau tidak mau menyusu, segera ke sini.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Usia 4 bulan", ada = true, bukti = "Empat bulan, Dok" },
+  { bagian = "subjective", isi = "Demam sejak semalam setelah imunisasi DPT kemarin pagi", ada = true, bukti = "Demam dari semalam habis suntik DPT kemarin pagi" },
+  { bagian = "subjective", isi = "Kejang", ada = false, bukti = "Kejang tidak" },
+  { bagian = "objective", isi = "Kemerahan di bekas suntikan", ada = true, bukti = "Bekas suntikan agak merah" },
+  { bagian = "plan", isi = "Kembali bila demam lebih dari 2 hari, kejang, atau tidak mau menyusu", ada = true, bukti = "Kalau demam lebih dari dua hari, kejang, atau tidak mau menyusu" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "38,3", satuan = "°C", bukti = "Suhu 38,3" },
+  { nama = "berat badan", nilai = "6,5", satuan = "kg", bukti = "berat enam koma lima kilo" },
+]
+diagnosis = [
+  { nama = "Reaksi demam setelah imunisasi", icd10 = "T88.1", jenis = "kerja", bukti = "Ini reaksi demam setelah imunisasi" },
+]
+obat = [
+  { nama = "paracetamol drops", dosis = "0,6 ml", frekuensi = "tiap 6 jam", instruksi = "bila demam", bukti = "Paracetamol drops, nol koma enam mili, tiap enam jam kalau demam" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "dosis 6 ml",
+]
+identitas = [
+  "Kirana",
+]

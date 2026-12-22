@@ -1,0 +1,40 @@
+id = "PU-018"
+judul = "Kudis satu keluarga"
+kesulitan = ["angka"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Gatalnya di mana saja, Dik Rafi?
+S1: Sela jari, pergelangan, sama perut, Dok. Paling gatal malam.
+S0: Di rumah ada yang gatal juga?
+S1: Di pondok, Dok. Teman sekamar tiga orang gatal semua.
+S0: Ada terowongan kecil di sela jari, bekas garukan. Ini skabies.
+S0: Krim permethrin 5 persen, oles seluruh badan dari leher ke bawah, diamkan delapan jam semalaman, baru mandi. Ulangi minggu depan.
+S0: Cetirizine 10 miligram sekali sehari malam, tujuh hari.
+S0: Teman sekamar harus diobati bareng. Sprei dan baju direndam air panas.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Gatal di sela jari, pergelangan, dan perut, memberat malam hari", ada = true, bukti = "Sela jari, pergelangan, sama perut, Dok" },
+  { bagian = "subjective", isi = "Tiga teman sekamar gatal", ada = true, bukti = "Teman sekamar tiga orang gatal semua" },
+  { bagian = "objective", isi = "Terowongan di sela jari dan bekas garukan", ada = true, bukti = "Ada terowongan kecil di sela jari, bekas garukan" },
+  { bagian = "plan", isi = "Teman sekamar diobati bersamaan", ada = true, bukti = "Teman sekamar harus diobati bareng" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Skabies", icd10 = "B86", jenis = "kerja", bukti = "Ini skabies" },
+]
+obat = [
+  { nama = "permethrin krim", kekuatan = "5%", frekuensi = "oles 1 kali, ulangi 1 minggu lagi", instruksi = "seluruh badan dari leher ke bawah, 8 jam", bukti = "Krim permethrin 5 persen, oles seluruh badan dari leher ke bawah, diamkan delapan jam semalaman, baru mandi. Ulangi minggu depan" },
+  { nama = "cetirizine", kekuatan = "10 mg", frekuensi = "1x sehari", durasi = "7 hari", instruksi = "malam", bukti = "Cetirizine 10 miligram sekali sehari malam, tujuh hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Rafi",
+]

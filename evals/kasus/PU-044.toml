@@ -1,0 +1,42 @@
+id = "PU-044"
+judul = "Gejala stroke, rujuk cepat"
+kesulitan = ["rujukan", "pendamping"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Bapaknya kenapa, Mbak?
+S1: Tadi jam tujuh pagi tiba-tiba tangan kirinya jatuh, Dok, ngomongnya nggak jelas.
+S0: Sekarang jam delapan lewat sepuluh. Sebelumnya sehat?
+S1: Ada darah tinggi. Obatnya amlodipine.
+S0: Minum pengencer darah?
+S1: Tidak.
+S0: Wajah kiri turun, lengan kiri kekuatan dua, bicara pelo. Tensi 190 per 105, gula 132.
+S0: Ini curiga stroke akut. Rujuk IGD sekarang, masih dalam waktu emas. Tensinya jangan diturunkan dulu.
+S0: Catat jam mulainya jam tujuh pagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Lengan kiri lemah dan bicara tidak jelas sejak pukul 07.00", ada = true, bukti = "Tadi jam tujuh pagi tiba-tiba tangan kirinya jatuh" },
+  { bagian = "subjective", isi = "Riwayat hipertensi, minum amlodipine", ada = true, bukti = "Ada darah tinggi. Obatnya amlodipine" },
+  { bagian = "subjective", isi = "Pengencer darah", ada = false, bukti = "Tidak" },
+  { bagian = "objective", isi = "Wajah kiri turun, kekuatan lengan kiri 2, bicara pelo", ada = true, bukti = "Wajah kiri turun, lengan kiri kekuatan dua, bicara pelo" },
+  { bagian = "plan", isi = "Rujuk ke IGD sekarang", ada = true, bukti = "Rujuk IGD sekarang" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "190/105", satuan = "mmHg", bukti = "Tensi 190 per 105" },
+  { nama = "gula darah sewaktu", nilai = "132", satuan = "mg/dL", bukti = "gula 132" },
+]
+diagnosis = [
+  { nama = "Curiga stroke akut", icd10 = "I64", jenis = "kerja", bukti = "Ini curiga stroke akut" },
+]
+obat = []
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "obat penurun tensi diresepkan",
+]
+identitas = []

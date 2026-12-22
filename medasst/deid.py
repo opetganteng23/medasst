@@ -58,15 +58,19 @@ _NOT_NAME = {"dokter", "dok", "dokternya", "perawat", "suster", "sus", "bidan", 
              "apa", "kalau", "dan", "yang", "sakit", "pasien", "siapa", "keluhan", "demam", "batuk", "nyeri",
              "nanti", "tolong", "terima", "boleh", "masih", "obat", "obatnya", "hamil", "rumah", "kandung"}
 _NOT_NAME |= {w.lower() for t in vocab.PROMPT_TERMS for w in re.findall(r"[^\W\d]{3,}", t)}
-_HONORIFIC = r"(?:Pak|Bapak|Bu|Ibu|Mas|Mbak|Dik|Adik|Sdr\.?|Sdri\.?|Tn\.?|Ny\.?|Nn\.?|An\.?)"
+_HONORIFIC = (r"(?:Pak|Bapak|Bu|Ibu|Mas|Mbak|Dik|Adik|Dek|Kak|Mbah|Kakek|Nenek|Kek|Nek"
+              r"|Sdr\.?|Sdri\.?|Tn\.?|Ny\.?|Nn\.?|An\.?)")
 _CAP = r"[A-Z][a-z]{2,}"
 _AFTER_HONORIFIC = re.compile(rf"\b({_HONORIFIC})\s+({_CAP}(?:\s+{_CAP}){{0,2}})")
-_AFTER_HONORIFIC_ANY_CASE = re.compile(r"\b(pak|bapak|bu|ibu|mas|mbak|dik|adik|dokter|dr\.?)\s+"
+# Setelah sapaan huruf kecil atau "namanya", hanya nama dari daftar yang disamarkan: obat juga "namanya ...".
+_AFTER_HONORIFIC_ANY_CASE = re.compile(r"\b(pak|bapak|bu|ibu|mas|mbak|dik|adik|dek|kak|mbah|dokter|dr\.?|namanya)\s+"
                                        r"([a-z]{2,}(?:\s+[a-z]{2,}){0,2})\b", re.I)
 _PERSON = r"(?:saya|aku|pasien(?:nya)?|suami|istri|anak|ibu|bapak|ayah|kakak|adik|orang tua)"
 _INTRODUCTION = re.compile(rf"\b((?:nama\s+(?:lengkap\s+)?{_PERSON}(?:\s+(?:saya|ini))?"
                            rf"|{_PERSON}(?:\s+(?:saya|kami|ini))?\s+(?:ber)?nama(?:nya)?)(?:\s+(?:adalah|itu))?\s+)"
                            r"([a-z]{2,}(?:\s+[a-z]{2,}){0,2})\b", re.I)
+# "Dewi Kartikasari, lahir ..." atau "Dafa, umurnya ...": keterangan sesudahnya menandai nama.
+_BEFORE_DETAIL = re.compile(rf"\b({_CAP}(?:\s+{_CAP}){{0,3}})(?=,?\s+(?:lahir|umur|usia|tinggal|alamat))")
 _MID_SENTENCE_NAME = re.compile(rf"(?<=[a-z,] )({_CAP})((?:\s+{_CAP}){{0,2}})")
 
 
@@ -175,7 +179,12 @@ class Deidentifier:
             keep = next((i for i, w in enumerate(words) if w.lower() in _NOT_NAME), len(words))
             return mask(words, keep) if keep else m.group(0)
 
+        def before_detail(m: re.Match) -> str:
+            words = m.group(1).split()
+            return m.group(0) if any(w.lower() in _NOT_NAME for w in words) else mask(words, len(words))
+
         text = _INTRODUCTION.sub(introduced, text)
+        text = _BEFORE_DETAIL.sub(before_detail, text)
         text = _AFTER_HONORIFIC.sub(capitalised, text)
         text = _AFTER_HONORIFIC_ANY_CASE.sub(listed, text)
         return _MID_SENTENCE_NAME.sub(mid_sentence, text)

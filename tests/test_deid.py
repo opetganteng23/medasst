@@ -89,3 +89,20 @@ def test_bolak_balik_dan_token_stabil():
 def test_struktur_json_tetap_utuh():
     d = Deidentifier(identity=IDENTITY)
     assert d.deidentify_values({"nama": ["Siti Rahayu", None, 5]}) == {"nama": ["[PASIEN]", None, 5]}
+
+
+@pytest.mark.parametrize("teks, nama", [
+    ("Dek Zafran batuk sejak kemarin", "Zafran"),
+    ("Mbah Surip pusing", "Surip"),
+    ("Empat bulan, Dok, namanya Kirana. Demam dari semalam", "Kirana"),
+    ("Zubaidah Lestariningsih, lahir di Solo", "Zubaidah"),
+    ("Anak saya, Dok, Zafran, umurnya empat tahun", "Zafran"),
+])
+def test_nama_setelah_sapaan_lain_dan_sebelum_keterangan(teks, nama):
+    assert nama not in Deidentifier().deidentify(teks)
+
+
+@pytest.mark.parametrize("teks", [
+    "Demam, umurnya empat tahun", "Kak, sakitnya di mana", "Hipertensi sejak usia lima puluh"])
+def test_kata_biasa_di_pola_nama_baru_tidak_tersamar(teks):
+    assert Deidentifier().deidentify(teks) == teks

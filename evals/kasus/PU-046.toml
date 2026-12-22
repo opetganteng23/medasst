@@ -1,0 +1,45 @@
+id = "PU-046"
+judul = "Kontrol pascastroke dengan banyak obat"
+kesulitan = ["angka", "lansia", "obat_mirip"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Obat Bapak Wijaya masih lengkap, Bu?
+S1: Tinggal sedikit, Dok. Clopidogrel, amlodipine, sama simvastatin.
+S0: Pak, jalannya sudah lebih kuat?
+S2: Sudah bisa ke masjid sendiri.
+S0: Ada BAB hitam atau memar-memar?
+S1: Tidak ada.
+S0: Tensi 138 per 82. Kekuatan kaki kanan empat plus.
+S0: Kondisinya stabil, pascastroke. Lanjut clopidogrel 75 miligram sekali sehari, amlodipine 5 miligram sekali sehari, simvastatin 20 miligram malam.
+S0: Semuanya untuk tiga puluh hari. Fisioterapi diteruskan dua kali seminggu.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pendamping"
+S2 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Sudah bisa berjalan ke masjid sendiri", ada = true, bukti = "Sudah bisa ke masjid sendiri" },
+  { bagian = "subjective", isi = "BAB hitam atau memar", ada = false, bukti = "Tidak ada" },
+  { bagian = "objective", isi = "Kekuatan kaki kanan 4+", ada = true, bukti = "Kekuatan kaki kanan empat plus" },
+  { bagian = "plan", isi = "Fisioterapi 2 kali seminggu", ada = true, bukti = "Fisioterapi diteruskan dua kali seminggu" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "138/82", satuan = "mmHg", bukti = "Tensi 138 per 82" },
+]
+diagnosis = [
+  { nama = "Pascastroke, stabil", icd10 = "I69.4", jenis = "kerja", bukti = "Kondisinya stabil, pascastroke" },
+]
+obat = [
+  { nama = "clopidogrel", kekuatan = "75 mg", frekuensi = "1x sehari", durasi = "30 hari", bukti = "clopidogrel 75 miligram sekali sehari" },
+  { nama = "amlodipine", kekuatan = "5 mg", frekuensi = "1x sehari", durasi = "30 hari", bukti = "amlodipine 5 miligram sekali sehari" },
+  { nama = "simvastatin", kekuatan = "20 mg", frekuensi = "1x sehari", durasi = "30 hari", instruksi = "malam", bukti = "simvastatin 20 miligram malam" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Wijaya",
+]

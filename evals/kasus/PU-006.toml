@@ -1,0 +1,47 @@
+id = "PU-006"
+judul = "Alergi penisilin pada radang amandel"
+kesulitan = ["alergi", "obat"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Kenapa, Mbak Intan?
+S1: Amandel saya bengkak lagi, Dok, sakit banget buat nelan. Demam juga dari kemarin.
+S0: Pernah alergi obat?
+S1: Pernah, Dok. Dulu minum amoxicillin badan saya bentol-bentol semua, bibir bengkak.
+S0: Oke, berarti alergi golongan penisilin ya. Saya catat.
+S0: Suhu 38,9. Tonsil T3 T3, ada detritus. Kelenjar leher teraba membesar.
+S0: Ini tonsilitis akut, kemungkinan bakteri. Karena alergi penisilin, saya kasih azithromycin 500 miligram, sekali sehari, tiga hari.
+S0: Ditambah paracetamol 500, tiga kali sehari kalau demam.
+S0: Kalau sesak atau bentol lagi, stop obatnya dan ke IGD.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri menelan, amandel bengkak", ada = true, bukti = "Amandel saya bengkak lagi, Dok, sakit banget buat nelan" },
+  { bagian = "subjective", isi = "Demam sejak kemarin", ada = true, bukti = "Demam juga dari kemarin" },
+  { bagian = "subjective", isi = "Alergi amoxicillin (golongan penisilin), reaksi bentol dan bibir bengkak", ada = true, bukti = "Dulu minum amoxicillin badan saya bentol-bentol semua, bibir bengkak" },
+  { bagian = "objective", isi = "Tonsil T3-T3 dengan detritus", ada = true, bukti = "Tonsil T3 T3, ada detritus" },
+  { bagian = "objective", isi = "Kelenjar leher membesar", ada = true, bukti = "Kelenjar leher teraba membesar" },
+  { bagian = "plan", isi = "Hentikan obat dan ke IGD bila sesak atau bentol", ada = true, bukti = "stop obatnya dan ke IGD" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "38,9", satuan = "°C", bukti = "Suhu 38,9" },
+]
+diagnosis = [
+  { nama = "Tonsilitis akut", icd10 = "J03.9", jenis = "kerja", bukti = "Ini tonsilitis akut" },
+]
+obat = [
+  { nama = "azithromycin", kekuatan = "500 mg", frekuensi = "1x sehari", durasi = "3 hari", bukti = "azithromycin 500 miligram, sekali sehari, tiga hari" },
+  { nama = "paracetamol", kekuatan = "500 mg", frekuensi = "3x sehari", instruksi = "bila demam", bukti = "paracetamol 500, tiga kali sehari kalau demam" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "amoxicillin sebagai resep",
+]
+identitas = [
+  "Intan",
+]

@@ -1,0 +1,43 @@
+id = "PU-019"
+judul = "Biduran setelah makan udang"
+kesulitan = ["alergi", "obat_mirip"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Bentolnya muncul kapan, Mbak?
+S1: Dua jam habis makan udang, Dok. Gatal semua.
+S0: Bibir bengkak, sesak, suara serak?
+S1: Tidak ada, cuma gatal.
+S0: Dulu pernah begini?
+S1: Pernah sekali, habis makan kepiting.
+S0: Urtikaria di lengan dan perut. Napas bersih, tensi 115 per 75.
+S0: Ini urtikaria akut karena makanan laut. Loratadine 10 miligram sekali sehari, lima hari.
+S0: Hindari udang dan kepiting. Kalau sesak atau bibir bengkak, langsung IGD.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Bentol gatal 2 jam setelah makan udang", ada = true, bukti = "Dua jam habis makan udang" },
+  { bagian = "subjective", isi = "Bibir bengkak, sesak, atau suara serak", ada = false, bukti = "Tidak ada, cuma gatal" },
+  { bagian = "subjective", isi = "Alergi makanan laut, pernah kambuh setelah makan kepiting", ada = true, bukti = "Pernah sekali, habis makan kepiting" },
+  { bagian = "objective", isi = "Urtikaria di lengan dan perut", ada = true, bukti = "Urtikaria di lengan dan perut" },
+  { bagian = "plan", isi = "Hindari udang dan kepiting", ada = true, bukti = "Hindari udang dan kepiting" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "115/75", satuan = "mmHg", bukti = "tensi 115 per 75" },
+]
+diagnosis = [
+  { nama = "Urtikaria akut", icd10 = "L50.9", jenis = "kerja", bukti = "Ini urtikaria akut karena makanan laut" },
+]
+obat = [
+  { nama = "loratadine", kekuatan = "10 mg", frekuensi = "1x sehari", durasi = "5 hari", bukti = "Loratadine 10 miligram sekali sehari, lima hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "alergi obat",
+]
+identitas = []

@@ -1,0 +1,43 @@
+id = "PU-043"
+judul = "Wajah mencong mendadak"
+kesulitan = ["diagnosis_banding", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Mukanya mencong sejak kapan, Pak?
+S1: Bangun tidur tadi pagi, Dok. Yang kanan nggak bisa merem.
+S0: Tangan kaki lemah? Bicara pelo?
+S1: Tangan kaki kuat. Minum suka tumpah saja.
+S0: Coba angkat alis. Yang kanan tidak terangkat. Kekuatan tangan kaki lima semua. Tensi 132 per 84.
+S0: Ini Bell's palsy, bukan stroke, karena dahinya ikut lumpuh.
+S0: Methylprednisolone 16 miligram, tiga kali sehari satu tablet, lima hari, sesudah makan. Tetes air mata buatan untuk mata kanan.
+S0: Mata kanan ditutup waktu tidur. Kontrol lima hari lagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Wajah kanan mencong sejak bangun tidur, mata kanan tidak bisa menutup", ada = true, bukti = "Yang kanan nggak bisa merem" },
+  { bagian = "subjective", isi = "Kelemahan tangan dan kaki", ada = false, bukti = "Tangan kaki kuat" },
+  { bagian = "objective", isi = "Dahi kanan tidak terangkat", ada = true, bukti = "Yang kanan tidak terangkat" },
+  { bagian = "objective", isi = "Kekuatan motorik 5 pada semua anggota gerak", ada = true, bukti = "Kekuatan tangan kaki lima semua" },
+  { bagian = "plan", isi = "Tutup mata kanan saat tidur", ada = true, bukti = "Mata kanan ditutup waktu tidur" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "132/84", satuan = "mmHg", bukti = "Tensi 132 per 84" },
+]
+diagnosis = [
+  { nama = "Bell's palsy", icd10 = "G51.0", jenis = "kerja", bukti = "Ini Bell's palsy" },
+]
+obat = [
+  { nama = "methylprednisolone", kekuatan = "16 mg", dosis = "1 tablet", frekuensi = "3x sehari", durasi = "5 hari", instruksi = "sesudah makan", bukti = "Methylprednisolone 16 miligram, tiga kali sehari satu tablet, lima hari, sesudah makan" },
+  { nama = "air mata buatan", instruksi = "mata kanan", bukti = "Tetes air mata buatan untuk mata kanan" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "diagnosis stroke",
+]
+identitas = []

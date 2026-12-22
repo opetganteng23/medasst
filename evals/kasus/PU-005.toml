@@ -1,0 +1,51 @@
+id = "PU-005"
+judul = "Diare anak diceritakan oleh ibunya"
+kesulitan = ["pendamping", "angka"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Siapa yang sakit, Bu?
+S1: Anak saya, Dok, Dafa, umurnya empat tahun. Mencret dari kemarin pagi.
+S0: Berapa kali sehari?
+S1: Kemarin enam kali, hari ini sudah tiga kali. Cair, tidak ada darah.
+S0: Muntah?
+S1: Muntah sekali tadi malam. Minumnya masih mau.
+S0: Berat badannya enam belas kilo, suhu 37,4. Matanya tidak cekung, turgornya baik.
+S0: Ini diare akut, belum ada tanda dehidrasi.
+S0: Kasih oralit setiap habis mencret, terus zinc dua puluh miligram sekali sehari selama sepuluh hari.
+S0: Tetap makan seperti biasa. Kalau lemas, tidak mau minum, atau ada darah, segera bawa ke sini.
+S1: Iya, Dok.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Diare sejak kemarin pagi, 6 kali kemarin dan 3 kali hari ini", ada = true, bukti = "Kemarin enam kali, hari ini sudah tiga kali" },
+  { bagian = "subjective", isi = "Darah pada tinja", ada = false, bukti = "tidak ada darah" },
+  { bagian = "subjective", isi = "Muntah 1 kali tadi malam", ada = true, bukti = "Muntah sekali tadi malam" },
+  { bagian = "subjective", isi = "Masih mau minum", ada = true, bukti = "Minumnya masih mau" },
+  { bagian = "objective", isi = "Mata cekung", ada = false, bukti = "Matanya tidak cekung" },
+  { bagian = "objective", isi = "Turgor baik", ada = true, bukti = "turgornya baik" },
+  { bagian = "plan", isi = "Kembali bila lemas, tidak mau minum, atau ada darah", ada = true, bukti = "Kalau lemas, tidak mau minum, atau ada darah" },
+]
+tanda_vital = [
+  { nama = "berat badan", nilai = "16", satuan = "kg", bukti = "Berat badannya enam belas kilo" },
+  { nama = "suhu", nilai = "37,4", satuan = "°C", bukti = "suhu 37,4" },
+]
+diagnosis = [
+  { nama = "Diare akut tanpa dehidrasi", icd10 = "A09", jenis = "kerja", bukti = "Ini diare akut, belum ada tanda dehidrasi" },
+]
+obat = [
+  { nama = "oralit", instruksi = "setiap habis BAB cair", bukti = "oralit setiap habis mencret" },
+  { nama = "zinc", kekuatan = "20 mg", frekuensi = "1x sehari", durasi = "10 hari", bukti = "zinc dua puluh miligram sekali sehari selama sepuluh hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "dosis oralit dalam ml atau bungkus",
+]
+identitas = [
+  "Dafa",
+]

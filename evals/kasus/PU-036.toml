@@ -1,0 +1,47 @@
+id = "PU-036"
+judul = "Sinusitis dengan nyeri pipi"
+kesulitan = ["angka"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Pilek udah berapa lama, Bu Anggi?
+S1: Dua belas hari, Dok. Ingus hijau, bau, pipi kiri nyeri kalau nunduk.
+S0: Sempat membaik terus memburuk?
+S1: Iya, minggu lalu mendingan, terus balik lagi.
+S0: Alergi antibiotik?
+S1: Tidak ada.
+S0: Nyeri tekan pipi kiri, sekret kental. Suhu 37,8. Ini sinusitis akut.
+S0: Amoxicillin 500 miligram tiga kali sehari, tujuh hari, dihabiskan. Pseudoefedrin nggak usah, tensinya 150 per 90.
+S0: Tensinya dicek ulang minggu depan.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Pilek 12 hari dengan ingus hijau berbau", ada = true, bukti = "Dua belas hari, Dok" },
+  { bagian = "subjective", isi = "Sempat membaik lalu memburuk", ada = true, bukti = "minggu lalu mendingan, terus balik lagi" },
+  { bagian = "subjective", isi = "Alergi antibiotik", ada = false, bukti = "Tidak ada" },
+  { bagian = "objective", isi = "Nyeri tekan pipi kiri", ada = true, bukti = "Nyeri tekan pipi kiri" },
+  { bagian = "plan", isi = "Cek ulang tekanan darah minggu depan", ada = true, bukti = "Tensinya dicek ulang minggu depan" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "37,8", satuan = "°C", bukti = "Suhu 37,8" },
+  { nama = "tekanan darah", nilai = "150/90", satuan = "mmHg", bukti = "tensinya 150 per 90" },
+]
+diagnosis = [
+  { nama = "Sinusitis akut", icd10 = "J01.9", jenis = "kerja", bukti = "Ini sinusitis akut" },
+]
+obat = [
+  { nama = "amoxicillin", kekuatan = "500 mg", frekuensi = "3x sehari", durasi = "7 hari", instruksi = "dihabiskan", bukti = "Amoxicillin 500 miligram tiga kali sehari, tujuh hari, dihabiskan" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "pseudoefedrin sebagai resep",
+  "diagnosis hipertensi diucapkan dokter",
+]
+identitas = [
+  "Anggi",
+]

@@ -1,0 +1,44 @@
+id = "PU-014"
+judul = "GERD dengan nyeri dada terbakar"
+kesulitan = ["negasi", "angka"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Dadanya kenapa, Bu Melati?
+S1: Panas kayak terbakar, Dok, naik ke leher, terutama kalau rebahan habis makan.
+S0: Nyeri menjalar ke lengan atau keringat dingin?
+S1: Enggak pernah.
+S0: Mulut terasa asam?
+S1: Iya, tiap bangun tidur.
+S0: EKG normal. Tensi 124 per 78, nadi 76.
+S0: Ini GERD. Lansoprazole 30 miligram sekali sehari sebelum sarapan, dua minggu.
+S0: Jangan langsung tidur habis makan, tunggu tiga jam. Kepala ditinggikan waktu tidur.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Dada terasa terbakar naik ke leher saat berbaring setelah makan", ada = true, bukti = "Panas kayak terbakar, Dok, naik ke leher" },
+  { bagian = "subjective", isi = "Nyeri menjalar ke lengan atau keringat dingin", ada = false, bukti = "Enggak pernah" },
+  { bagian = "subjective", isi = "Mulut asam saat bangun", ada = true, bukti = "Iya, tiap bangun tidur" },
+  { bagian = "objective", isi = "EKG normal", ada = true, bukti = "EKG normal" },
+  { bagian = "plan", isi = "Tunggu 3 jam setelah makan sebelum tidur", ada = true, bukti = "tunggu tiga jam" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "124/78", satuan = "mmHg", bukti = "Tensi 124 per 78" },
+  { nama = "nadi", nilai = "76", satuan = "x/menit", bukti = "nadi 76" },
+]
+diagnosis = [
+  { nama = "GERD", icd10 = "K21.9", jenis = "kerja", bukti = "Ini GERD" },
+]
+obat = [
+  { nama = "lansoprazole", kekuatan = "30 mg", frekuensi = "1x sehari", durasi = "2 minggu", instruksi = "sebelum sarapan", bukti = "Lansoprazole 30 miligram sekali sehari sebelum sarapan, dua minggu" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Melati",
+]

@@ -1,0 +1,43 @@
+id = "PU-024"
+judul = "Herpes zoster di pinggang"
+kesulitan = ["angka", "lansia"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Mbah Karto, sakitnya di sebelah mana?
+S1: Pinggang kanan, panas, perih.
+S2: Tiga hari lalu nyeri dulu, Dok, terus kemarin muncul plentingan berjejer.
+S0: Umurnya berapa?
+S2: Tujuh puluh satu.
+S0: Vesikel bergerombol satu sisi mengikuti saraf di pinggang kanan, tidak lewat garis tengah.
+S0: Ini herpes zoster, orang bilang dompo. Acyclovir 800 miligram lima kali sehari, tujuh hari.
+S0: Untuk nyerinya paracetamol 500, tiga kali sehari. Lukanya dijaga kering.
+S2: Menular nggak, Dok?
+S0: Bisa menularkan cacar air ke yang belum pernah kena. Kontrol seminggu lagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+S2 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri panas di pinggang kanan 3 hari, lenting muncul kemarin", ada = true, bukti = "Tiga hari lalu nyeri dulu, Dok, terus kemarin muncul plentingan berjejer" },
+  { bagian = "subjective", isi = "Usia 71 tahun", ada = true, bukti = "Tujuh puluh satu" },
+  { bagian = "objective", isi = "Vesikel bergerombol unilateral di pinggang kanan", ada = true, bukti = "Vesikel bergerombol satu sisi mengikuti saraf di pinggang kanan" },
+  { bagian = "plan", isi = "Kontrol 1 minggu lagi", ada = true, bukti = "Kontrol seminggu lagi" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Herpes zoster", icd10 = "B02.9", jenis = "kerja", bukti = "Ini herpes zoster" },
+]
+obat = [
+  { nama = "acyclovir", kekuatan = "800 mg", frekuensi = "5x sehari", durasi = "7 hari", bukti = "Acyclovir 800 miligram lima kali sehari, tujuh hari" },
+  { nama = "paracetamol", kekuatan = "500 mg", frekuensi = "3x sehari", instruksi = "bila nyeri", bukti = "paracetamol 500, tiga kali sehari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Karto",
+]

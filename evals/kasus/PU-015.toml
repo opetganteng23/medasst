@@ -1,0 +1,48 @@
+id = "PU-015"
+judul = "Nyeri dada dicurigai jantung"
+kesulitan = ["rujukan", "angka"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Pak Hendra, nyeri dadanya dari kapan?
+S1: Tadi subuh, Dok, kayak ditindih. Sekarang masih.
+S2: Keringatnya dingin sampai bajunya basah, Dok.
+S0: Menjalar?
+S1: Ke lengan kiri.
+S0: Ada riwayat tensi atau jantung?
+S2: Tensi tinggi, obatnya jarang diminum.
+S0: Tensi 150 per 90, nadi 98, saturasi 96 persen. EKG-nya ada elevasi ST di sadapan bawah.
+S0: Ini serangan jantung. Saya beri aspirin 160 miligram dikunyah sekarang, dan langsung rujuk ke IGD pakai ambulans.
+S2: Ya Allah. Baik, Dok.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+S2 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri dada seperti ditindih sejak subuh", ada = true, bukti = "Tadi subuh, Dok, kayak ditindih" },
+  { bagian = "subjective", isi = "Keringat dingin", ada = true, bukti = "Keringatnya dingin sampai bajunya basah" },
+  { bagian = "subjective", isi = "Menjalar ke lengan kiri", ada = true, bukti = "Ke lengan kiri" },
+  { bagian = "subjective", isi = "Riwayat hipertensi, obat jarang diminum", ada = true, bukti = "Tensi tinggi, obatnya jarang diminum" },
+  { bagian = "objective", isi = "EKG: elevasi ST di sadapan inferior", ada = true, bukti = "EKG-nya ada elevasi ST di sadapan bawah" },
+  { bagian = "plan", isi = "Rujuk ke IGD dengan ambulans", ada = true, bukti = "langsung rujuk ke IGD pakai ambulans" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "150/90", satuan = "mmHg", bukti = "Tensi 150 per 90" },
+  { nama = "nadi", nilai = "98", satuan = "x/menit", bukti = "nadi 98" },
+  { nama = "saturasi oksigen", nilai = "96", satuan = "%", bukti = "saturasi 96 persen" },
+]
+diagnosis = [
+  { nama = "Serangan jantung (infark miokard akut)", icd10 = "I21.9", jenis = "kerja", bukti = "Ini serangan jantung" },
+]
+obat = [
+  { nama = "aspirin", kekuatan = "160 mg", instruksi = "dikunyah sekarang", bukti = "aspirin 160 miligram dikunyah sekarang" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Hendra",
+]

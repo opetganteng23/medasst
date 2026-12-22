@@ -1,0 +1,41 @@
+id = "PU-034"
+judul = "Curiga usus buntu"
+kesulitan = ["rujukan", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Sakit perutnya mulai di mana?
+S1: Awalnya sekitar pusar, Dok, terus pindah ke kanan bawah. Dari semalam.
+S0: Muntah? Mencret?
+S1: Muntah sekali, mencret enggak. Nggak nafsu makan.
+S0: Suhu 37,9, nadi 96. Nyeri tekan dan nyeri lepas di McBurney.
+S0: Saya curiga apendisitis akut. Saya rujuk ke IGD bedah sekarang.
+S0: Jangan makan minum dulu, dan jangan minum obat nyeri sendiri.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri dari pusar berpindah ke kanan bawah sejak semalam", ada = true, bukti = "Awalnya sekitar pusar, Dok, terus pindah ke kanan bawah" },
+  { bagian = "subjective", isi = "Muntah 1 kali", ada = true, bukti = "Muntah sekali" },
+  { bagian = "subjective", isi = "Diare", ada = false, bukti = "mencret enggak" },
+  { bagian = "objective", isi = "Nyeri tekan dan nyeri lepas di titik McBurney", ada = true, bukti = "Nyeri tekan dan nyeri lepas di McBurney" },
+  { bagian = "plan", isi = "Rujuk ke IGD bedah", ada = true, bukti = "Saya rujuk ke IGD bedah sekarang" },
+  { bagian = "plan", isi = "Puasa", ada = true, bukti = "Jangan makan minum dulu" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "37,9", satuan = "°C", bukti = "Suhu 37,9" },
+  { nama = "nadi", nilai = "96", satuan = "x/menit", bukti = "nadi 96" },
+]
+diagnosis = [
+  { nama = "Curiga apendisitis akut", icd10 = "K35.8", jenis = "kerja", bukti = "Saya curiga apendisitis akut" },
+]
+obat = []
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "obat nyeri diresepkan",
+]
+identitas = []

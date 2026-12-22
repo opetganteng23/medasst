@@ -1,0 +1,44 @@
+id = "PU-004"
+judul = "Nyeri ulu hati tanpa diagnosis yang diucapkan"
+kesulitan = ["diagnosis_tidak_disebut", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Keluhannya apa, Mas?
+S1: Ulu hati perih, Dok, dari dua hari lalu, apalagi kalau telat makan.
+S0: Mual, muntah?
+S1: Mual iya, muntah enggak.
+S0: BAB hitam?
+S1: Enggak, normal.
+S0: Suka minum kopi?
+S1: Tiga gelas sehari, Dok.
+S0: Saya tekan ya. Sakit di sini?
+S1: Iya, di situ sakit.
+S0: Nyeri tekan di epigastrium, perutnya lemas, bising usus normal.
+S0: Saya kasih omeprazole 20 miligram, dua kali sehari satu kapsul, setengah jam sebelum makan, selama tujuh hari.
+S0: Kopinya stop dulu, makan jangan telat. Kalau muntah darah atau BAB hitam, langsung ke IGD.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri ulu hati sejak 2 hari, memberat bila telat makan", ada = true, bukti = "Ulu hati perih, Dok, dari dua hari lalu" },
+  { bagian = "subjective", isi = "Mual", ada = true, bukti = "Mual iya" },
+  { bagian = "subjective", isi = "Muntah", ada = false, bukti = "muntah enggak" },
+  { bagian = "subjective", isi = "Minum kopi 3 gelas sehari", ada = true, bukti = "Tiga gelas sehari" },
+  { bagian = "objective", isi = "Nyeri tekan epigastrium", ada = true, bukti = "Nyeri tekan di epigastrium" },
+  { bagian = "plan", isi = "Ke IGD bila muntah darah atau BAB hitam", ada = true, bukti = "Kalau muntah darah atau BAB hitam, langsung ke IGD" },
+]
+tanda_vital = []
+diagnosis = []
+obat = [
+  { nama = "omeprazole", kekuatan = "20 mg", dosis = "1 kapsul", frekuensi = "2x sehari", durasi = "7 hari", instruksi = "setengah jam sebelum makan", bukti = "omeprazole 20 miligram, dua kali sehari satu kapsul, setengah jam sebelum makan, selama tujuh hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "diagnosis gastritis, dispepsia, atau lainnya yang ditandai diucapkan dokter",
+]
+identitas = []

@@ -1,0 +1,53 @@
+id = "PU-001"
+judul = "Demam dan nyeri tenggorokan karena virus"
+kesulitan = ["angka", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Selamat pagi, Bu Ratna. Keluhannya apa hari ini?
+S1: Pagi, Dok. Saya demam sudah tiga hari, tenggorokan sakit kalau menelan.
+S0: Ada batuk atau pilek?
+S1: Batuk kering sedikit. Pilek tidak ada.
+S0: Sesak napas?
+S1: Tidak, Dok.
+S0: Ada alergi obat?
+S1: Setahu saya tidak ada alergi obat.
+S0: Saya periksa ya. Suhunya 38,2, tensi 110 per 70. Tenggorokannya merah, amandel tidak bengkak, paru bersih.
+S0: Ini faringitis akut, kemungkinan karena virus, jadi belum perlu antibiotik.
+S0: Saya kasih paracetamol 500 miligram, tiga kali sehari satu tablet, diminum kalau demam saja.
+S0: Banyak minum air hangat. Kalau tiga hari lagi masih demam, kontrol ya, Bu.
+S1: Baik, Dok. Terima kasih.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Demam 3 hari", ada = true, bukti = "demam sudah tiga hari" },
+  { bagian = "subjective", isi = "Nyeri menelan", ada = true, bukti = "tenggorokan sakit kalau menelan" },
+  { bagian = "subjective", isi = "Batuk kering ringan", ada = true, bukti = "Batuk kering sedikit" },
+  { bagian = "subjective", isi = "Pilek", ada = false, bukti = "Pilek tidak ada" },
+  { bagian = "subjective", isi = "Alergi obat", ada = false, bukti = "tidak ada alergi obat" },
+  { bagian = "objective", isi = "Faring hiperemis", ada = true, bukti = "Tenggorokannya merah" },
+  { bagian = "objective", isi = "Pembesaran tonsil", ada = false, bukti = "amandel tidak bengkak" },
+  { bagian = "plan", isi = "Kontrol bila 3 hari lagi masih demam", ada = true, bukti = "Kalau tiga hari lagi masih demam, kontrol" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "38,2", satuan = "°C", bukti = "Suhunya 38,2" },
+  { nama = "tekanan darah", nilai = "110/70", satuan = "mmHg", bukti = "tensi 110 per 70" },
+]
+diagnosis = [
+  { nama = "Faringitis akut", icd10 = "J02.9", jenis = "kerja", bukti = "Ini faringitis akut" },
+]
+obat = [
+  { nama = "paracetamol", kekuatan = "500 mg", dosis = "1 tablet", frekuensi = "3x sehari", instruksi = "bila demam", bukti = "paracetamol 500 miligram, tiga kali sehari satu tablet, diminum kalau demam saja" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "antibiotik diresepkan",
+]
+identitas = [
+  "Ratna",
+]

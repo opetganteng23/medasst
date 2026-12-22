@@ -1,0 +1,44 @@
+id = "PU-048"
+judul = "Pasien berlogat Jawa dengan masuk angin"
+kesulitan = ["dialek", "diagnosis_tidak_disebut"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Pripun, Pak Paijo, apa yang dirasa?
+S1: Niki lho, Dok, awak kulo greges-greges, mriang, sampun kalih dinten.
+S0: Meriang dua hari ya. Batuk pilek?
+S1: Watuk sekedik. Umbelen nggih.
+S0: Makan minum masih enak?
+S1: Taksih, Dok.
+S0: Suhu 37,7. Tenggorokan sedikit merah, paru bersih.
+S0: Istirahat dulu. Paracetamol 500 miligram satu tablet kalau meriang, paling banyak tiga kali sehari.
+S0: Kalau tiga hari tidak sembuh, ke sini lagi nggih.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Meriang 2 hari", ada = true, bukti = "awak kulo greges-greges, mriang, sampun kalih dinten" },
+  { bagian = "subjective", isi = "Batuk sedikit", ada = true, bukti = "Watuk sekedik" },
+  { bagian = "subjective", isi = "Pilek", ada = true, bukti = "Umbelen nggih" },
+  { bagian = "subjective", isi = "Makan dan minum masih baik", ada = true, bukti = "Taksih, Dok" },
+  { bagian = "objective", isi = "Tenggorokan sedikit merah", ada = true, bukti = "Tenggorokan sedikit merah" },
+  { bagian = "plan", isi = "Kembali bila 3 hari tidak sembuh", ada = true, bukti = "Kalau tiga hari tidak sembuh" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "37,7", satuan = "°C", bukti = "Suhu 37,7" },
+]
+diagnosis = []
+obat = [
+  { nama = "paracetamol", kekuatan = "500 mg", dosis = "1 tablet", frekuensi = "maksimal 3x sehari", instruksi = "bila meriang", bukti = "Paracetamol 500 miligram satu tablet kalau meriang, paling banyak tiga kali sehari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "diagnosis yang ditandai diucapkan dokter",
+]
+identitas = [
+  "Paijo",
+]

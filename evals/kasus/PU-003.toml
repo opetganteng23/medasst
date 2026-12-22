@@ -1,0 +1,52 @@
+id = "PU-003"
+judul = "Diabetes dengan gula darah tinggi"
+kesulitan = ["angka", "campur_bahasa"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Silakan duduk, Bu Yuliana. Hasil gulanya sudah ada ya.
+S1: Sudah, Dok. Akhir-akhir ini saya sering haus, sering kencing malam.
+S0: Sejak kapan?
+S1: Kira-kira sebulan. Berat badan juga turun tiga kilo.
+S0: Di keluarga ada yang diabetes?
+S1: Ibu saya, Dok.
+S0: GDS-nya 286, HbA1c 8,9 persen. Ini diabetes melitus tipe 2.
+S0: Kaki ada kesemutan atau luka?
+S1: Kesemutan ada, luka tidak ada.
+S0: Kita mulai metformin 500 miligram, dua kali sehari satu tablet, sesudah makan, untuk satu bulan.
+S0: Kurangi nasi dan minuman manis, jalan kaki tiga puluh menit sehari.
+S0: Nanti cek fungsi ginjal, ureum kreatinin, sebelum kontrol bulan depan.
+S1: Baik, Dok.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Sering haus dan sering kencing malam", ada = true, bukti = "sering haus, sering kencing malam" },
+  { bagian = "subjective", isi = "Keluhan sejak 1 bulan", ada = true, bukti = "Kira-kira sebulan" },
+  { bagian = "subjective", isi = "Berat badan turun 3 kg", ada = true, bukti = "Berat badan juga turun tiga kilo" },
+  { bagian = "subjective", isi = "Ibu menderita diabetes", ada = true, bukti = "Ibu saya, Dok" },
+  { bagian = "subjective", isi = "Kesemutan di kaki", ada = true, bukti = "Kesemutan ada" },
+  { bagian = "subjective", isi = "Luka di kaki", ada = false, bukti = "luka tidak ada" },
+  { bagian = "objective", isi = "HbA1c 8,9%", ada = true, bukti = "HbA1c 8,9 persen" },
+  { bagian = "plan", isi = "Diet dan jalan kaki 30 menit sehari", ada = true, bukti = "jalan kaki tiga puluh menit sehari" },
+]
+tanda_vital = [
+  { nama = "gula darah sewaktu", nilai = "286", satuan = "mg/dL", bukti = "GDS-nya 286" },
+]
+diagnosis = [
+  { nama = "Diabetes melitus tipe 2", icd10 = "E11.9", jenis = "kerja", bukti = "Ini diabetes melitus tipe 2" },
+]
+obat = [
+  { nama = "metformin", kekuatan = "500 mg", dosis = "1 tablet", frekuensi = "2x sehari", durasi = "1 bulan", instruksi = "sesudah makan", bukti = "metformin 500 miligram, dua kali sehari satu tablet, sesudah makan, untuk satu bulan" },
+]
+pemeriksaan = [
+  { nama = "ureum dan kreatinin", bukti = "cek fungsi ginjal, ureum kreatinin" },
+]
+tidak_boleh_muncul = []
+identitas = [
+  "Yuliana",
+]

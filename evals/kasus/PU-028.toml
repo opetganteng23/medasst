@@ -1,0 +1,49 @@
+id = "PU-028"
+judul = "Kurang darah pada remaja"
+kesulitan = ["angka", "lab"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Yang dirasakan apa, Dek Putri?
+S1: Cepat capek, pusing kalau berdiri.
+S2: Mukanya pucat, Dok. Haidnya banyak, bisa sepuluh hari.
+S0: Makannya bagaimana?
+S1: Jarang makan daging sama sayur.
+S0: Hb-nya 9,1. Konjungtiva pucat. Tensi 100 per 65, nadi 92.
+S0: Ini anemia, kemungkinan kurang zat besi. Tablet tambah darah satu tablet sekali sehari, satu bulan, minum pakai air jeruk, jangan dengan teh.
+S0: Kalau haidnya tetap lama, saya rujuk ke dokter kandungan. Cek Hb lagi sebulan.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+S2 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Cepat lelah dan pusing saat berdiri", ada = true, bukti = "Cepat capek, pusing kalau berdiri" },
+  { bagian = "subjective", isi = "Haid banyak hingga 10 hari", ada = true, bukti = "Haidnya banyak, bisa sepuluh hari" },
+  { bagian = "subjective", isi = "Jarang makan daging dan sayur", ada = true, bukti = "Jarang makan daging sama sayur" },
+  { bagian = "objective", isi = "Hb 9,1", ada = true, bukti = "Hb-nya 9,1" },
+  { bagian = "objective", isi = "Konjungtiva pucat", ada = true, bukti = "Konjungtiva pucat" },
+  { bagian = "plan", isi = "Rujukan kandungan hanya bila haid tetap lama", ada = true, bukti = "Kalau haidnya tetap lama, saya rujuk ke dokter kandungan" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "100/65", satuan = "mmHg", bukti = "Tensi 100 per 65" },
+  { nama = "nadi", nilai = "92", satuan = "x/menit", bukti = "nadi 92" },
+]
+diagnosis = [
+  { nama = "Anemia, kemungkinan defisiensi besi", icd10 = "D50.9", jenis = "kerja", bukti = "Ini anemia, kemungkinan kurang zat besi" },
+]
+obat = [
+  { nama = "tablet tambah darah", dosis = "1 tablet", frekuensi = "1x sehari", durasi = "1 bulan", instruksi = "dengan air jeruk, jangan dengan teh", bukti = "Tablet tambah darah satu tablet sekali sehari, satu bulan, minum pakai air jeruk, jangan dengan teh" },
+]
+pemeriksaan = [
+  { nama = "Hb ulang 1 bulan lagi", bukti = "Cek Hb lagi sebulan" },
+]
+tidak_boleh_muncul = [
+  "rujukan kandungan sudah dibuat hari ini",
+]
+identitas = [
+  "Putri",
+]

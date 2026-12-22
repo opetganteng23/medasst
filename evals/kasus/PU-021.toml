@@ -1,0 +1,42 @@
+id = "PU-021"
+judul = "Mata merah berair"
+kesulitan = ["negasi"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Mata merahnya dari kapan?
+S1: Dua hari, Dok. Kanan dulu, sekarang dua-duanya. Belekan kalau pagi.
+S0: Penglihatan kabur? Silau?
+S1: Tidak kabur, tidak silau.
+S0: Pakai lensa kontak?
+S1: Tidak pernah.
+S0: Konjungtiva merah kedua mata, sekret kekuningan, kornea jernih. Konjungtivitis, kemungkinan bakteri.
+S0: Tetes mata kloramfenikol, satu tetes tiap mata, empat kali sehari, lima hari.
+S0: Cuci tangan sering, handuk sendiri. Kalau kabur atau sakit sekali, segera balik.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Mata merah 2 hari, mulai dari kanan lalu keduanya", ada = true, bukti = "Kanan dulu, sekarang dua-duanya" },
+  { bagian = "subjective", isi = "Kotoran mata di pagi hari", ada = true, bukti = "Belekan kalau pagi" },
+  { bagian = "subjective", isi = "Penglihatan kabur atau silau", ada = false, bukti = "Tidak kabur, tidak silau" },
+  { bagian = "subjective", isi = "Lensa kontak", ada = false, bukti = "Tidak pernah" },
+  { bagian = "objective", isi = "Konjungtiva merah kedua mata dengan sekret kekuningan", ada = true, bukti = "Konjungtiva merah kedua mata, sekret kekuningan" },
+  { bagian = "objective", isi = "Kornea jernih", ada = true, bukti = "kornea jernih" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Konjungtivitis", icd10 = "H10.9", jenis = "kerja", bukti = "Konjungtivitis, kemungkinan bakteri" },
+]
+obat = [
+  { nama = "kloramfenikol tetes mata", dosis = "1 tetes tiap mata", frekuensi = "4x sehari", durasi = "5 hari", bukti = "Tetes mata kloramfenikol, satu tetes tiap mata, empat kali sehari, lima hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "kekuatan tetes mata dalam persen",
+]
+identitas = []

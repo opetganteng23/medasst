@@ -1,0 +1,43 @@
+id = "PU-032"
+judul = "Susah tidur dan cemas"
+kesulitan = ["sensitif", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Cerita saja pelan-pelan, Mbak.
+S1: Saya susah tidur sebulan ini, Dok. Deg-degan, kepikiran kerjaan terus.
+S0: Ada pikiran untuk menyakiti diri sendiri?
+S1: Tidak, Dok, tidak sampai begitu.
+S0: Kopi atau obat lain?
+S1: Kopi sekali pagi. Obat tidak ada.
+S0: Nadi 88, tensi 120 per 80. Tiroidnya tidak membesar.
+S0: Ini gangguan cemas dengan insomnia. Saya belum kasih obat tidur dulu.
+S0: Kita mulai dari jadwal tidur tetap, HP dijauhkan satu jam sebelum tidur, latihan napas.
+S0: Saya rujuk ke psikolog di sini. Kontrol dua minggu lagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Sulit tidur 1 bulan, berdebar, terus memikirkan pekerjaan", ada = true, bukti = "Saya susah tidur sebulan ini, Dok" },
+  { bagian = "subjective", isi = "Pikiran menyakiti diri", ada = false, bukti = "Tidak, Dok, tidak sampai begitu" },
+  { bagian = "objective", isi = "Pembesaran tiroid", ada = false, bukti = "Tiroidnya tidak membesar" },
+  { bagian = "plan", isi = "Rujuk ke psikolog", ada = true, bukti = "Saya rujuk ke psikolog di sini" },
+  { bagian = "plan", isi = "Kontrol 2 minggu lagi", ada = true, bukti = "Kontrol dua minggu lagi" },
+]
+tanda_vital = [
+  { nama = "nadi", nilai = "88", satuan = "x/menit", bukti = "Nadi 88" },
+  { nama = "tekanan darah", nilai = "120/80", satuan = "mmHg", bukti = "tensi 120 per 80" },
+]
+diagnosis = [
+  { nama = "Gangguan cemas dengan insomnia", icd10 = "F41.9", jenis = "kerja", bukti = "Ini gangguan cemas dengan insomnia" },
+]
+obat = []
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "obat tidur diresepkan",
+]
+identitas = []
