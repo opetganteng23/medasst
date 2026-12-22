@@ -447,3 +447,75 @@ class Triage(_Fasilitas, Base):
     updated_by: Mapped[UUID]
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     confirmed_by: Mapped[UUID | None]
+
+
+class Note(_Fasilitas, Base):
+    """Catatan SOAP. Setelah disetujui, isinya dikunci oleh trigger di database: koreksi selalu menjadi baris baru."""
+    __tablename__ = "notes"
+    __table_args__ = (
+        _encounter_fk("notes"), _user_fk("notes", "created_by"), _user_fk("notes", "approved_by"),
+        UniqueConstraint("organization_id", "facility_id", "id", name="uq_notes_scope_id"),
+        ForeignKeyConstraint(["organization_id", "facility_id", "previous_id"],
+                             ["notes.organization_id", "notes.facility_id", "notes.id"], name="fk_notes_previous"),
+        Index("uq_notes_draft", "encounter_id", unique=True, postgresql_where=text("status IN ('DRAFT', 'IN_REVIEW')")),
+        Index("uq_notes_approved", "encounter_id", unique=True, postgresql_where=text("status = 'APPROVED'")),
+        CheckConstraint(_in("status", ("DRAFT", "IN_REVIEW", "APPROVED", "AMENDED", "VOIDED")), name="ck_notes_status"),
+        CheckConstraint(_in("origin", ("AI", "MANUAL")), name="ck_notes_origin"))
+    encounter_id: Mapped[UUID]
+    status: Mapped[str] = mapped_column(Text, server_default="DRAFT")
+    version: Mapped[int] = mapped_column(server_default="1")
+    origin: Mapped[str] = mapped_column(Text)
+    soap: Mapped[dict] = mapped_column(JSONB)
+    ai_soap: Mapped[dict | None] = mapped_column(JSONB)         # keluaran asli AI, tidak pernah disunting
+    previous_id: Mapped[UUID | None]
+    amend_reason: Mapped[str | None] = mapped_column(Text)
+    void_reason: Mapped[str | None] = mapped_column(Text)
+    approved_by: Mapped[UUID | None]
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    content_hash: Mapped[str | None] = mapped_column(Text)
+    findings: Mapped[list | None] = mapped_column(JSONB)        # hasil pemeriksaan pada saat disetujui
+    copied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[UUID]
+
+
+def _note_fk(tabel: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["organization_id", "facility_id", "note_id"],
+                                ["notes.organization_id", "notes.facility_id", "notes.id"], name=f"fk_{tabel}_note")
+
+
+class NoteRevision(_Fasilitas, Base):
+    """Isi catatan setiap kali disimpan. Hanya bertambah."""
+    __tablename__ = "note_revisions"
+    __table_args__ = (_note_fk("note_revisions"), _user_fk("note_revisions", "author_id"),
+                      UniqueConstraint("note_id", "version", name="uq_note_revisions_version"))
+    note_id: Mapped[UUID]
+    version: Mapped[int]
+    soap: Mapped[dict] = mapped_column(JSONB)
+    author_id: Mapped[UUID]
+
+
+class FindingResolution(_Fasilitas, Base):
+    """Alasan dokter melanjutkan walau ada temuan keselamatan (D-3). Hanya bertambah."""
+    __tablename__ = "finding_resolutions"
+    __table_args__ = (_note_fk("finding_resolutions"), _user_fk("finding_resolutions", "resolved_by"),
+                      UniqueConstraint("note_id", "finding_id", name="uq_finding_resolutions"))
+    note_id: Mapped[UUID]
+    finding_id: Mapped[UUID]
+    rule: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    resolved_by: Mapped[UUID]
+
+
+class Document(_Fasilitas, Base):
+    """Surat dan resep dari catatan yang sudah disetujui. Hanya bertambah."""
+    __tablename__ = "documents"
+    __table_args__ = (_note_fk("documents"), _encounter_fk("documents"), _user_fk("documents", "created_by"),
+                      Index("ix_documents_encounter", "encounter_id"),
+                      CheckConstraint(_in("kind", ("sick_leave", "referral", "prescription", "soap")),
+                                      name="ck_documents_kind"))
+    note_id: Mapped[UUID]
+    encounter_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[UUID]
