@@ -124,7 +124,8 @@ function runWorkers(db: Db) {
 }
 
 // ---------- bentuk jawaban ----------
-const toPatient = ({ nik, organization_id: _, ...p }: DbPatient): Patient => ({ ...p, nik_masked: nik ? `••••••••••••${nik.slice(-4)}` : null });
+const toPatient = (u: DbUser, { nik, organization_id: _, ...p }: DbPatient): Patient => ({ ...p, nik_masked: nik ? `************${nik.slice(-4)}` : null,
+  ...(!hasRole(u, CLINICAL) && { allergy_status: null, allergies: [] }) });
 function toSummary(db: Db, e: DbEncounter): EncounterSummary {
   const p = find(db.patients, e.patient_id);
   const unit = db.facilities.flatMap((f) => f.units).find((u) => u.id === e.unit_id)!;
@@ -226,16 +227,16 @@ function securityOf(db: Db, facilityId: string | null): Security {
 }
 
 const meOf = (u: DbUser): Me => ({ user: { id: u.id, full_name: u.full_name, email: u.email }, organization: u.organization,
-  platform_admin: u.platform_admin, memberships: u.memberships, csrf_token: "demo" });
+  mfa: "ok", platform_admin: u.platform_admin, memberships: u.memberships, csrf_token: "demo" });
 const toAdminUser = (u: DbUser): AdminUser => ({ id: u.id, full_name: u.full_name, email: u.email, status: u.status, mfa: u.mfa,
-  last_login_at: u.last_login_at, roles: u.memberships.map((m) => ({ role: m.role, unit: m.unit })) });
+  last_login_at: u.last_login_at, roles: u.memberships.map((m, i) => ({ id: `${u.id}-${i}`, ...m })) });
 
 // ---------- perpindahan status yang boleh diminta langsung ----------
 const TRANSITIONS: { from: EncounterStatus[]; to: EncounterStatus; roles: Role[]; reason?: boolean }[] = [
-  { from: ["MENUNGGU_TRIASE"], to: "TRIASE", roles: ["nurse"] },
+  { from: ["TERDAFTAR", "MENUNGGU_TRIASE"], to: "TRIASE", roles: ["nurse"] },
   { from: ["TERDAFTAR", "MENUNGGU_TRIASE"], to: "MENUNGGU_DOKTER", roles: ["nurse", "doctor"], reason: true },
   { from: ["MENUNGGU_DOKTER"], to: "KONSULTASI", roles: ["doctor"] },
-  { from: ["TERDAFTAR", "MENUNGGU_TRIASE", "MENUNGGU_DOKTER"], to: "BATAL", roles: ["registration"], reason: true },
+  { from: ["TERDAFTAR", "MENUNGGU_TRIASE", "TRIASE", "MENUNGGU_DOKTER"], to: "BATAL", roles: ["registration"], reason: true },
 ];
 
 const DOC_TITLES = { sick_leave: "Surat keterangan sakit", referral: "Surat rujukan", prescription: "Resep", soap: "Catatan medis (SOAP)" } as const;
@@ -276,9 +277,10 @@ on("PATCH", "/facilities/{}", (c) => {
 
 on("GET", "/patients", (c) => {
   need(c.user, ["registration", ...CLINICAL]);
-  const q = (c.query.get("q") ?? "").toLowerCase().trim();
+  const q = (c.query.get("q") ?? "").toLowerCase().trim().replace(/^(\d\d)[-/](\d\d)[-/](\d{4})$/, "$3-$2-$1");
+  if (q.length < 2) return page([]);
   return page(c.db.patients.filter((p) => p.organization_id === c.user.organization?.id
-    && [p.full_name.toLowerCase(), p.mrn, p.birth_date].some((v) => v.includes(q))).slice(0, 50).map(toPatient));
+    && [p.full_name.toLowerCase(), p.mrn, p.birth_date].some((v) => v.includes(q))).slice(0, 50).map((p) => toPatient(c.user, p)));
 });
 on("POST", "/patients", (c) => {
   need(c.user, ["registration"]);
@@ -287,15 +289,28 @@ on("POST", "/patients", (c) => {
   if (b.nik && !/^\d{16}$/.test(b.nik)) fail(422, "INVALID", "NIK harus 16 angka.", { nik: "NIK harus 16 angka." });
   const same = c.db.patients.filter((p) => p.organization_id === c.user.organization?.id
     && ((b.nik && p.nik === b.nik) || (p.birth_date === b.birth_date && p.full_name.toLowerCase() === text(b.full_name).toLowerCase())));
-  if (same.length && !b.duplicate_confirmed) fail(409, "POSSIBLE_DUPLICATE", "Pasien ini mungkin sudah terdaftar.", { candidates: same.map(toPatient) });
+  const sameNik = same.filter((p) => b.nik && p.nik === b.nik);
+  const candidates = (sameNik.length ? sameNik : same).map((p) => toPatient(c.user, p));
+  if (sameNik.length) fail(409, "DUPLICATE_NIK", "NIK ini sudah terdaftar.", { candidates });
+  if (same.length && !b.duplicate_confirmed) fail(409, "POSSIBLE_DUPLICATE", "Pasien ini mungkin sudah terdaftar.", { candidates });
   const p: DbPatient = { id: newId("pat"), organization_id: c.user.organization!.id, mrn: `00-12-${String(c.db.patients.length + 41).padStart(2, "0")}`,
     full_name: text(b.full_name), birth_date: b.birth_date, sex: b.sex, nik: b.nik || null, phone: b.phone || null, address: b.address || null,
     allergy_status: "unknown", allergies: [] };
   c.db.patients.push(p);
   audit(c, "patient.create", p.mrn);
-  return toPatient(p);
+  return toPatient(c.user, p);
 });
-on("GET", "/patients/{}", (c) => { const p = patientOf(c, c.params[0]); audit(c, "patient.read", p.mrn); return toPatient(p); });
+on("PATCH", "/patients/{}", (c) => {
+  need(c.user, ["registration"]);
+  const p = patientOf(c, c.params[0]);
+  const { full_name, birth_date, sex, nik, phone, address } = c.body as Partial<PatientInput>;
+  if (nik && c.db.patients.some((x) => x.id !== p.id && x.organization_id === p.organization_id && x.nik === nik)) fail(409, "ALREADY_EXISTS", "No. RM atau NIK itu sudah dipakai pasien lain.");
+  Object.assign(p, full_name && { full_name: text(full_name) }, birth_date && { birth_date }, sex && { sex }, nik && { nik },
+    phone != null && { phone: phone || null }, address != null && { address: address || null });
+  audit(c, "patient.update", p.mrn);
+  return toPatient(c.user, p);
+});
+on("GET", "/patients/{}", (c) => { const p = patientOf(c, c.params[0]); audit(c, "patient.view", p.mrn); return toPatient(c.user, p); });
 on("GET", "/patients/{}/history", (c) => {
   need(c.user, CLINICAL);
   const p = patientOf(c, c.params[0]);
@@ -326,7 +341,7 @@ on("POST", "/encounters", (c) => {
     fail(409, "ALREADY_QUEUED", "Pasien ini masih berada di antrean poli yang sama.");
   const e: DbEncounter = { id: newId("enc"), facility_id: f.id, unit_id: b.unit_id, patient_id: p.id, doctor_id: b.doctor_id, payer: b.payer,
     queue_no: `${String.fromCharCode(65 + i)}-${String(today.filter((x) => x.unit_id === b.unit_id).length + 1).padStart(3, "0")}`,
-    status: "MENUNGGU_TRIASE", registered_at: now(), consents: b.consent ? [{ ...b.consent, at: now() }] : [], triage: null, recording_id: null,
+    status: "TERDAFTAR", registered_at: now(), consents: b.consent ? [{ ...b.consent, at: now() }] : [], triage: null, recording_id: null,
     note_id: null, triage_skipped_reason: null };
   c.db.encounters.push(e);
   track(c.db, e, "core.records", "registered");
@@ -340,7 +355,11 @@ on("POST", "/encounters/{}/transitions", (c) => {
   const t = TRANSITIONS.find((x) => x.to === c.body.to && x.from.includes(e.status))
     ?? fail(409, "INVALID_TRANSITION", "Status kunjungan sudah berubah. Muat ulang halaman.");
   need(c.user, t.roles, e.unit_id);
-  if (t.to === "KONSULTASI" && e.doctor_id !== c.user.id) fail(403, "NOT_ASSIGNED", "Kunjungan ini ditangani dokter lain.");
+  if (t.to === "KONSULTASI" && e.doctor_id !== c.user.id) {
+    if (!text(c.body.reason)) fail(422, "REASON_REQUIRED", "Kunjungan ini milik dokter lain. Tulis alasan mengambil alih.");
+    e.doctor_id = c.user.id;
+    audit(c, "encounter.takeover", e.queue_no);
+  }
   if (t.reason && !text(c.body.reason)) fail(422, "REASON_REQUIRED", "Tulis alasannya.");
   if (t.to === "MENUNGGU_DOKTER") e.triage_skipped_reason = text(c.body.reason);
   e.status = t.to;
@@ -463,7 +482,7 @@ on("POST", "/safety-findings/{}/resolve", (c) => {
 on("POST", "/notes/{}/approve", (c) => {
   const { note, e } = noteOf(c, c.params[0], true);
   if (c.body.version !== note.version) fail(409, "NOTE_VERSION_CONFLICT", "Catatan ini sudah diubah di tab lain. Muat ulang dulu.");
-  if (c.body.password !== DEMO_PASSWORD) fail(401, "REAUTH_FAILED", "Password salah.");
+  if (c.body.password !== DEMO_PASSWORD) fail(403, "WRONG_PASSWORD", "Password salah.");
   withFindings(c.db, note);
   if (note.findings.some((f) => f.blocking && !f.resolution) || listItems(note.soap).some((i) => i.item.perlu_konfirmasi))
     fail(409, "NOTE_BLOCKED", "Masih ada isian atau peringatan yang harus diselesaikan.");
@@ -614,7 +633,7 @@ export async function handle(method: string, url: string, body: unknown = {}): P
   const db = loadDb();
   if (method === "POST" && path === "/auth/login") return structuredClone(login(db, body as Record<string, unknown>));
   const user = db.users.find((u) => u.id === getSession() && u.status === "active");
-  if (!user) return fail(401, "UNAUTHENTICATED", "Silakan masuk dulu.");
+  if (!user) return fail(401, "NOT_AUTHENTICATED", "Silakan masuk dulu.");
   runWorkers(db);
   const route = routes.find(([m, re]) => m === method && re.test(path)) ?? fail(404, "NOT_FOUND", "Alamat tidak ditemukan.");
   try {

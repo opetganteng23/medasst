@@ -11,10 +11,14 @@ export interface Membership { role: Role; facility: Ref | null; unit: Ref | null
 export interface Me {
   user: { id: string; full_name: string; email: string };
   organization: Ref | null;
+  mfa: "ok" | "verify" | "enroll";   // selain "ok", server menolak semua alamat di luar /auth
   platform_admin: boolean;           // admin aplikasi/developer Medasst; tidak punya akses isi klinis
   memberships: Membership[];
   csrf_token: string;
 }
+
+export interface MfaSetup { secret: string; otpauth_uri: string; qr_svg: string }
+export interface AuthSession { id: string; created_at: string; last_seen_at: string; ip: string; user_agent: string; current: boolean }
 
 export interface Page<T> { items: T[]; next_cursor: string | null }
 
@@ -31,7 +35,8 @@ export interface Allergy { id: string; substance: string; reaction: string; reco
 export interface Patient {
   id: string; mrn: string; full_name: string; birth_date: string; sex: Sex;
   nik_masked: string | null; phone: string | null; address: string | null;
-  allergy_status: AllergyStatus; allergies: Allergy[];
+  allergy_status: AllergyStatus | null;   // null = role ini tidak boleh melihat, bukan "tidak ada"
+  allergies: Allergy[];
 }
 export interface PatientInput {
   full_name: string; birth_date: string; sex: Sex; nik?: string; phone?: string; address?: string;
@@ -66,7 +71,7 @@ export type VitalKey =
   | "systolic" | "diastolic" | "pulse" | "temperature" | "respiratory_rate" | "spo2"
   | "weight" | "height" | "glucose" | "pain";
 export type FieldSource = "AI" | "MANUAL";
-export interface TriageField<T> { value: T; source: FieldSource; quote?: string; needs_confirmation?: boolean }
+export interface TriageField<T> { value: T; source: FieldSource; quote?: string | null; needs_confirmation?: boolean }
 export interface Triage {
   vitals: Partial<Record<VitalKey, TriageField<number>>>;   // satuan tetap per isian, lihat lib/vitals.ts
   chief_complaint: TriageField<string> | null;
@@ -139,14 +144,15 @@ export interface ClinicalDocument { id: string; kind: DocumentKind; created_at: 
 // ---------- admin ----------
 export interface AdminUser {
   id: string; full_name: string; email: string; status: "invited" | "active" | "disabled";
-  mfa: boolean; last_login_at: string | null; roles: { role: Role; unit: Ref | null }[];
+  mfa: boolean; last_login_at: string | null; roles: { id: string; role: Role; facility: Ref | null; unit: Ref | null }[];
 }
+export interface Schedule { id: string; unit_id: string; doctor_id: string; weekday: number; starts: string; ends: string }   // 1 = Senin
 export interface Unit { id: string; name: string; status: "active" | "inactive"; doctors: { id: string; full_name: string; schedule: string }[] }
 export interface Facility { id: string; name: string; consent_text: string; consent_version: string; audio_days: number; transcript_days: number }
 
 export type EntitlementState = "active" | "expiring" | "grace" | "expired" | "scheduled" | "revoked";
 export interface Entitlement {
-  id: string; feature: Feature; organization: Ref; facility: Ref; unit: Ref | null;   // unit null = semua poli
+  id: string; feature: Feature; organization: Ref; facility: Ref | null; unit: Ref | null;   // null = semua fasilitas atau semua poli
   starts_on: string; ends_on: string; state: EntitlementState; days_left: number;
   reason: string; contract_no: string | null;
 }
@@ -154,7 +160,7 @@ export interface FacilityFeature {
   feature: Feature; ends_on: string; days_left: number; state: EntitlementState;
   units: { unit: Ref; enabled: boolean }[];
 }
-export interface FacilityPackage { features: FacilityFeature[]; quota: { used: number; limit: number } }
+export interface FacilityPackage { features: FacilityFeature[]; quota: { used: number; limit: number | null } }     // null = tanpa batas
 export interface CatalogItem { feature: Feature; released: boolean; always_on: boolean }
 
 export interface UsageStage { key: string; label: string; count: number }
@@ -167,7 +173,7 @@ export interface Usage {
   cost_idr?: number;                 // hanya untuk admin aplikasi
   errors?: { code: string; stage: JobStatus; count: number }[];
 }
-export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; target: string; result: "ok" | "denied" }
+export interface AuditEntry { id: string; at: string; actor: string; role: string; action: string; target: string; result: "ok" | "denied" | "failed" }
 export interface SecurityAlert {
   id: string; at: string; severity: "SEV-1" | "SEV-2" | "SEV-3" | "SEV-4"; title: string; facility: Ref | null;
   status: "new" | "checking" | "resolved" | "not_an_issue"; note: string | null;

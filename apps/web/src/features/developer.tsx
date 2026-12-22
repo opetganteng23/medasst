@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../api/client";
+import { DEMO, api } from "../api/client";
 import type { CatalogItem, Entitlement, EntitlementState, Feature, Page, Ref } from "../api/types";
 import { useAction } from "../app/session";
 import { Badge, Button, Dialog, Field, Load, Notice, PageHead, type Tone, useToast } from "../components/ui";
@@ -24,11 +24,11 @@ export function DevFeatures() {
       const near = e.items.filter((x) => live(x) && x.days_left <= 30);
       return (
         <div className="space-y-6">
-          {near.length > 0 && <Notice tone="ai"><b>{near.length} hak fitur berakhir dalam 30 hari.</b> Terdekat {date(near.reduce((a, b) => (a.ends_on < b.ends_on ? a : b)).ends_on)}, {near[0].facility.name}.</Notice>}
+          {near.length > 0 && <Notice tone="ai"><b>{near.length} hak fitur berakhir dalam 30 hari.</b> Terdekat {date(near.reduce((a, b) => (a.ends_on < b.ends_on ? a : b)).ends_on)}, {near.reduce((a, b) => (a.ends_on < b.ends_on ? a : b)).facility?.name ?? "seluruh organisasi"}.</Notice>}
           {f.items.map((fac) => <section key={fac.id} className="card"><h2 className="text-lg">{fac.name}</h2>
             {fac.units.map((unit) => <div key={unit.id} className="mt-4"><h3 className="font-semibold text-brand">{unit.name}</h3>
               <ul className="divide-y divide-line">{c.items.filter((x) => x.released && !x.always_on).map(({ feature }) => {
-                const own = e.items.find((x) => live(x) && x.feature === feature && x.facility.id === fac.id && (!x.unit || x.unit.id === unit.id));
+                const own = e.items.find((x) => live(x) && x.feature === feature && x.organization.id === fac.organization.id && (!x.facility || x.facility.id === fac.id) && (!x.unit || x.unit.id === unit.id));
                 return <li key={feature} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5"><span className="min-w-0 flex-1 basis-56">{FEATURE[feature]}
                   {own && <span className="block text-sm text-soft">Sampai {date(own.ends_on)}{own.unit ? "" : ", berlaku untuk semua poli"}. {own.reason}</span>}</span>
                   {own ? <><Badge tone={STATE[own.state][1]}>{STATE[own.state][0]}</Badge><Button variant="quiet" onClick={() => setTarget({ mode: "extend", e: own })}>Perpanjang</Button><Button variant="danger" onClick={() => setTarget({ mode: "revoke", e: own })}>Tutup</Button></>
@@ -49,10 +49,12 @@ function EntitlementForm({ t, onDone }: { t: Target; onDone: () => void }) {
   const [end, setEnd] = useState(t.mode === "grant" ? plus(30, today()) : plus(30, t.e.ends_on > today() ? t.e.ends_on : today()));
   const [reason, setReason] = useState("");
   const [contract, setContract] = useState("");
+  const [source, setSource] = useState("PLAN");
+  const [quota, setQuota] = useState("");
   const feature = t.mode === "grant" ? t.feature : t.e.feature;
-  const place = t.mode === "grant" ? `${t.facility.name}, ${wide ? "semua poli" : t.unit.name}` : `${t.e.facility.name}, ${t.e.unit?.name ?? "semua poli"}`;
+  const place = t.mode === "grant" ? `${t.facility.name}, ${wide ? "semua poli" : t.unit.name}` : `${t.e.facility?.name ?? t.e.organization.name}, ${t.e.unit?.name ?? "semua poli"}`;
   const save = useAction(() => t.mode === "grant"
-    ? api.post("/admin/entitlements", { feature, facility_id: t.facility.id, unit_id: wide ? null : t.unit.id, starts_on: start, ends_on: end, reason, contract_no: contract })
+    ? api.post("/admin/entitlements", { feature, facility_id: t.facility.id, unit_id: wide ? null : t.unit.id, starts_on: start, ends_on: end, reason, contract_no: contract || null, source, quota: quota ? Number(quota) : null })
     : api.patch(`/admin/entitlements/${t.e.id}`, t.mode === "revoke" ? { revoked: true, reason } : { ends_on: end, reason }),
   () => { toast({ grant: "Fitur dibuka.", extend: "Fitur diperpanjang.", revoke: "Fitur ditutup." }[t.mode]); onDone(); });
   return (
@@ -62,8 +64,10 @@ function EntitlementForm({ t, onDone }: { t: Target; onDone: () => void }) {
       {t.mode === "grant" && t.facility.units.length > 1 && <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={wide} onChange={(e) => setWide(e.target.checked)} />Berlaku untuk semua poli</label>}
       {t.mode !== "revoke" && <div className="grid gap-4 sm:grid-cols-2">{t.mode === "grant" && <Field label="Mulai"><input type="date" required className="field" value={start} onChange={(e) => setStart(e.target.value)} /></Field>}
         <Field label="Berakhir"><input type="date" required min={start} className="field" value={end} onChange={(e) => setEnd(e.target.value)} /></Field></div>}
+      {t.mode === "grant" && !DEMO && <div className="grid gap-4 sm:grid-cols-2"><Field label="Jenis paket"><select className="field" value={source} onChange={(e) => setSource(e.target.value)}>{[["PLAN", "Paket"], ["ADDON", "Tambahan"], ["TRIAL", "Uji coba gratis"], ["PILOT", "Pilot"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        {feature === "scribe.soap" && <Field label="Kuota konsultasi per bulan" hint="Kosongkan bila tanpa batas."><input type="number" min={1} className="field" value={quota} onChange={(e) => setQuota(e.target.value)} /></Field>}</div>}
       {t.mode === "grant" && <Field label="Nomor kontrak (bila ada)"><input className="field" value={contract} onChange={(e) => setContract(e.target.value)} /></Field>}
-      <Field label="Alasan" hint="Tercatat di log aktivitas."><input required className="field" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+      <Field label="Alasan" hint="Tercatat di log aktivitas."><input required minLength={5} className="field" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
       <div className="flex justify-end gap-2"><Button onClick={onDone}>Batal</Button><Button type="submit" variant={t.mode === "revoke" ? "danger" : "primary"} disabled={save.isPending}>{{ grant: "Buka fitur", extend: "Perpanjang", revoke: "Tutup fitur" }[t.mode]}</Button></div>
     </form>
   );

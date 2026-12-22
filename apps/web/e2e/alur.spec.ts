@@ -34,7 +34,7 @@ test("pasien baru dari pendaftaran sampai surat sakit", async ({ page }) => {
   await page.getByLabel("Poli").selectOption({ label: "Poli Umum" });
   await page.getByLabel("Pasien setuju direkam").check();
   await button(page, "Masukkan ke antrean").click();
-  await expect(row(page, "Contoh Satu")).toContainText("Menunggu triase");
+  await expect(row(page, "Contoh Satu")).toContainText("Terdaftar");
   await noSideScroll(page);
 
   await as(page, /^Perawat/);

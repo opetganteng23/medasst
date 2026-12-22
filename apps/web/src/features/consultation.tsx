@@ -1,18 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { api } from "../api/client";
+import { READY, api } from "../api/client";
 import type { Encounter, Facility, Job, SpeakerRole, Transcript } from "../api/types";
 import { useAction, useFeature, useSession } from "../app/session";
 import { ConsentPanel, JobSteps, Recorder, useJob } from "../components/recorder";
-import { Button, ButtonLink, Load, Notice, PatientBar } from "../components/ui";
+import { Button, ButtonLink, Load, Notice, PatientBar, ReasonDialog } from "../components/ui";
 import { Overview } from "./overview";
 
 export function Consultation() {
   const { id } = useParams();
   const go = useNavigate();
   const q = useQuery({ queryKey: ["encounter", id], queryFn: () => api.get<Encounter>(`/encounters/${id}`) });
-  const start = useAction(() => api.post(`/encounters/${id}/transitions`, { to: "KONSULTASI" }));
+  const { me } = useSession();
+  const [taking, setTaking] = useState(false);
+  const start = useAction((reason?: string) => api.post(`/encounters/${id}/transitions`, { to: "KONSULTASI", reason }));
   const manual = useAction(() => api.post(`/encounters/${id}/notes`), () => go(`/catatan/${id}`));
   return <Load q={q}>{(e) => (<>
     <PatientBar e={e} />
@@ -20,11 +22,14 @@ export function Consultation() {
       <Overview e={e} />
       <div className="space-y-5">
         {e.status === "MENUNGGU_DOKTER" && <div className="card space-y-3"><h2>Mulai konsultasi</h2><p>Cocokkan nama dan tanggal lahir dengan pasien di depan Anda.</p>
-          <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate(undefined)}>Identitas cocok, mulai konsultasi</Button></div>}
-        {e.status === "KONSULTASI" && <Capture e={e} />}
-        {e.status === "KONSULTASI" && !e.recording_id && <div className="card space-y-3"><h2>Tulis manual</h2><p>Keluhan dan tanda vital dari triase sudah terisi.</p>
+          {e.doctor.id === me.user.id ? <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate(undefined)}>Identitas cocok, mulai konsultasi</Button>
+            : <><Notice tone="ai">Pasien ini terdaftar untuk <b>{e.doctor.full_name}</b>.</Notice><Button onClick={() => setTaking(true)}>Ambil alih pasien ini</Button></>}
+          <ReasonDialog title={`Ambil alih dari ${e.doctor.full_name}?`} label="Alasan mengambil alih" action="Ambil alih dan mulai konsultasi" open={taking} onClose={() => setTaking(false)} onSubmit={(r) => start.mutateAsync(r)} /></div>}
+        {e.status === "KONSULTASI" && !READY.notes && <Notice tone="ai">Konsultasi sudah dimulai. Menulis catatan SOAP belum tersambung ke server di versi ini.</Notice>}
+        {READY.ai && e.status === "KONSULTASI" && <Capture e={e} />}
+        {READY.notes && e.status === "KONSULTASI" && !e.recording_id && <div className="card space-y-3"><h2>Tulis manual</h2><p>Keluhan dan tanda vital dari triase sudah terisi.</p>
           <Button disabled={manual.isPending} onClick={() => manual.mutate(undefined)}>Tulis catatan sendiri</Button></div>}
-        {["MENUNGGU_REVIEW", "SELESAI"].includes(e.status) && <Notice tone="ok" action={<ButtonLink to={`/catatan/${e.id}`} variant="primary">Buka catatan</ButtonLink>}>Catatan kunjungan ini sudah ada.</Notice>}
+        {READY.notes && ["MENUNGGU_REVIEW", "SELESAI"].includes(e.status) && <Notice tone="ok" action={<ButtonLink to={`/catatan/${e.id}`} variant="primary">Buka catatan</ButtonLink>}>Catatan kunjungan ini sudah ada.</Notice>}
       </div>
     </div>
   </>)}</Load>;
