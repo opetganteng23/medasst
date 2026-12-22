@@ -1,28 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../api/client";
 import type { EncounterStatus, EncounterSummary } from "../api/types";
 import { useSession } from "../app/session";
 import { AiBadge, Badge, ButtonLink, Empty, Load, PageHead, StatusBadge } from "../components/ui";
-import { person, time } from "../lib/labels";
+import { person, time, today } from "../lib/labels";
+import { DayPicker, ResumeButton } from "./flow";
 
-export const useQueue = (unitId: string | null) => useQuery({
-  queryKey: ["encounters", unitId], refetchInterval: 5000,
-  queryFn: () => api.all<EncounterSummary>(`/encounters${unitId ? `?unit_id=${unitId}` : ""}`),
-});
+/** `day` kosong atau hari ini berarti hari ini menurut zona waktu fasilitas, dihitung server. */
+export const useQueue = (unitId: string | null, day = "") => {
+  const qs = new URLSearchParams({ ...(unitId && { unit_id: unitId }), ...(day && day !== today() && { date: day }) }).toString();
+  return useQuery({ queryKey: ["encounters", qs], refetchInterval: 5000, queryFn: () => api.all<EncounterSummary>(`/encounters${qs && `?${qs}`}`) });
+};
 
 /** Kunjungan yang masih di tangan perawat. Server memulai kunjungan baru dari TERDAFTAR. */
 export const BEFORE_DOCTOR: EncounterStatus[] = ["TERDAFTAR", "MENUNGGU_TRIASE", "TRIASE"];
 export const nurseAction = (e: EncounterSummary) =>
   BEFORE_DOCTOR.includes(e.status)
-    ? <ButtonLink to={`/triase/${e.id}`} variant="primary">{e.status === "TRIASE" ? "Lanjutkan" : "Mulai triase"}</ButtonLink> : null;
+    ? <ButtonLink to={`/triase/${e.id}`} variant="primary">{e.status === "TRIASE" ? "Lanjutkan" : "Mulai triase"}</ButtonLink> : <ResumeButton e={e} />;
 
 export function doctorAction(e: EncounterSummary) {
   if (e.status === "MENUNGGU_DOKTER") return <ButtonLink to={`/konsultasi/${e.id}`} variant="primary">Buka pasien</ButtonLink>;
   if (e.status === "KONSULTASI") return <ButtonLink to={`/konsultasi/${e.id}`} variant="primary">Lanjutkan</ButtonLink>;
   if (e.status === "MENUNGGU_REVIEW") return <ButtonLink to={`/catatan/${e.id}`} variant="primary">Periksa catatan</ButtonLink>;
   if (e.status === "SELESAI") return <ButtonLink to={`/catatan/${e.id}`}>Lihat catatan</ButtonLink>;
-  return null;
+  return <ResumeButton e={e} />;
 }
 
 export function QueueList({ items, action, empty }: { items: EncounterSummary[]; action: (e: EncounterSummary) => ReactNode; empty: string }) {
@@ -53,19 +55,21 @@ export const byProgress = (a: EncounterSummary, b: EncounterSummary) => ORDER.in
 
 export function TriageQueue() {
   const { unitId, units } = useSession();
-  const q = useQueue(unitId);
+  const [day, setDay] = useState(today());
+  const q = useQueue(unitId, day);
   return (<>
-    <PageHead title="Antrean triase" sub={units.find((u) => u.id === unitId)?.name} />
-    <Load q={q}>{(d) => <QueueList items={d.items.filter((e) => BEFORE_DOCTOR.includes(e.status)).sort(byProgress)} action={nurseAction}
+    <PageHead title="Antrean triase" sub={units.find((u) => u.id === unitId)?.name} action={<DayPicker day={day} onChange={setDay} />} />
+    <Load q={q}>{(d) => <QueueList items={d.items.filter((e) => BEFORE_DOCTOR.includes(e.status) || e.status === "DITUNDA").sort(byProgress)} action={nurseAction}
       empty="Tidak ada pasien yang menunggu triase." />}</Load>
   </>);
 }
 
 export function DoctorQueue() {
   const { unitId, units, me } = useSession();
-  const q = useQueue(unitId);
+  const [day, setDay] = useState(today());
+  const q = useQueue(unitId, day);
   return (<>
-    <PageHead title="Antrean dokter" sub={units.find((u) => u.id === unitId)?.name} />
+    <PageHead title="Antrean dokter" sub={units.find((u) => u.id === unitId)?.name} action={<DayPicker day={day} onChange={setDay} />} />
     <Load q={q}>{(d) => {
       const mine = d.items.filter((e) => e.doctor.id === me.user.id).sort(byProgress);
       const others = d.items.filter((e) => e.doctor.id !== me.user.id && e.status === "MENUNGGU_DOKTER");
@@ -73,7 +77,7 @@ export function DoctorQueue() {
         <QueueList items={mine.filter((e) => !["SELESAI", "BATAL"].includes(e.status))} action={doctorAction} empty="Belum ada pasien yang menunggu." />
         {others.length > 0 && <><h2 className="mb-2 mt-8">Menunggu dokter lain di poli ini</h2>
           <QueueList items={others} empty="" action={(e) => <><span className="mr-3 text-sm text-soft">{e.doctor.full_name}</span><ButtonLink to={`/konsultasi/${e.id}`}>Lihat</ButtonLink></>} /></>}
-        <h2 className="mb-2 mt-8">Selesai hari ini</h2>
+        <h2 className="mb-2 mt-8">{day === today() ? "Selesai hari ini" : "Selesai"}</h2>
         <QueueList items={mine.filter((e) => e.status === "SELESAI")} action={doctorAction} empty="Belum ada kunjungan yang selesai." />
       </>);
     }}</Load>
@@ -91,7 +95,7 @@ export function QueueBoard() {
       const units = [...new Map(d.items.map((e) => [e.unit.id, e.unit.name]))];
       if (!units.length) return <Empty>Belum ada antrean hari ini.</Empty>;
       return <div className="grid gap-5 md:grid-cols-2">{units.map(([id, name]) => {
-        const list = d.items.filter((e) => e.unit.id === id && !["SELESAI", "BATAL"].includes(e.status)).sort(byProgress);
+        const list = d.items.filter((e) => e.unit.id === id && !["SELESAI", "BATAL", "DITUNDA"].includes(e.status)).sort(byProgress);
         const called = list.filter((e) => ["TRIASE", "KONSULTASI"].includes(e.status));
         const rest = list.filter((e) => !called.includes(e));
         return (

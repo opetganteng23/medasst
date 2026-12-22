@@ -229,6 +229,56 @@ test("draf AI ditawarkan tanpa menimpa tulisan dokter", async ({ page }) => {
   await expect(page.getByText(/Paracetamol, 500 mg/)).toBeVisible();
 });
 
+test("kunjungan ditunda, formulir kertas, dan data pasien ganda", async ({ page }) => {
+  await register(page, "Contoh Tunda", "1977-01-02");
+  await row(page, "Contoh Tunda").getByRole("button", { name: "Tunda" }).click();
+  await page.getByLabel("Alasan menunda").fill("Pasien ke laboratorium");
+  await button(page, "Tunda kunjungan").click();
+  await expect(row(page, "Contoh Tunda")).toContainText("Ditunda");
+  await row(page, "Contoh Tunda").getByRole("button", { name: "Lanjutkan kunjungan" }).click();
+  await expect(row(page, "Contoh Tunda")).toContainText("Terdaftar");
+  await menu(page, "Formulir kertas");
+  await expect(page.getByText("Formulir pelayanan saat sistem mati")).toBeVisible();
+
+  // Nama dan tanggal lahir yang sama: petugas yakin orangnya berbeda, lalu ternyata data ganda.
+  await menu(page, "Pasien");
+  await link(page, "Pasien baru").click();
+  await page.getByLabel("Nama lengkap").fill("Contoh Tunda");
+  await page.getByLabel("Tanggal lahir").fill("1977-01-02");
+  await page.getByLabel("Jenis kelamin").selectOption("female");
+  await button(page, "Simpan pasien").click();
+  await button(page, /simpan pasien baru/).click();
+  const old = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  await page.getByLabel("Poli").selectOption({ label: "Poli Umum" });
+  await page.getByLabel(/dimasukkan dari formulir kertas/).check();
+  await page.getByLabel("Waktu kejadian").fill(`${old}T09:30`);
+  await button(page, "Masukkan ke antrean").click();
+  await expect(page.getByRole("heading", { name: "Pendaftaran" })).toBeVisible();
+  await expect(row(page, "Contoh Tunda")).toHaveCount(1);
+  await page.getByLabel("Tanggal").fill(old);
+  await expect(row(page, "Contoh Tunda")).toHaveCount(1);
+  await row(page, "Contoh Tunda").getByRole("button", { name: "Batalkan" }).click();
+  await page.getByLabel("Alasan").fill("Salah memasukkan formulir");
+  await button(page, "Batalkan kunjungan").click();
+  await expect(row(page, "Contoh Tunda")).toContainText("Batal");
+
+  await login(page, "rekammedis");
+  await menu(page, "Pasien");
+  await page.getByLabel(/^Cari nama/).fill("contoh tunda");
+  await expect(row(page, "Contoh Tunda")).toHaveCount(2);
+  const mrn = (text: string) => text.match(/No\. RM (\d+)/)![1];
+  const rows = await row(page, "Contoh Tunda").allInnerTexts();
+  const newest = rows.map(mrn).sort().at(-1)!;
+  await row(page, `No. RM ${newest}`).getByRole("link", { name: "Gabungkan data ganda" }).click();
+  await button(page, "Cari").click();
+  await button(page, "Gabungkan ke sini").click();
+  await page.getByLabel("Alasan penggabungan").fill("Terdaftar dua kali saat sistem mati");
+  await button(page, "Gabungkan").last().click();
+  await expect(page.getByText(/Data digabung ke Contoh Tunda/)).toBeVisible();
+  await page.getByLabel(/^Cari nama/).fill("contoh tunda");
+  await expect(row(page, "Contoh Tunda")).toHaveCount(1);
+});
+
 test("admin RS memasang MFA, mengundang dokter, dan mengatur poli", async ({ page }) => {
   const spare = await firstLogin(page, "admin");
   await menu(page, "Pengguna dan role");

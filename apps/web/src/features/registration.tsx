@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router";
 import { z } from "zod";
-import { api } from "../api/client";
+import { DEMO, api } from "../api/client";
 import { ApiError } from "../api/errors";
 import type { Encounter, EncounterInput, EncounterSummary, Facility, Page, Patient, PatientInput, Sex, Unit } from "../api/types";
 import { useAction, useSession } from "../app/session";
@@ -14,7 +14,7 @@ import { date, person, today } from "../lib/labels";
 export function CancelButton({ e }: { e: EncounterSummary }) {
   const [open, setOpen] = useState(false);
   const cancel = useAction((reason: string) => api.post(`/encounters/${e.id}/transitions`, { to: "BATAL", reason }));
-  if (!["TERDAFTAR", "MENUNGGU_TRIASE", "TRIASE", "MENUNGGU_DOKTER"].includes(e.status)) return null;
+  if (![...(DEMO ? [] : ["DITUNDA"]), "TERDAFTAR", "MENUNGGU_TRIASE", "TRIASE", "MENUNGGU_DOKTER"].includes(e.status)) return null;
   return (<>
     <Button variant="quiet" onClick={() => setOpen(true)}>Batalkan</Button>
     <ReasonDialog title={`Batalkan kunjungan ${e.queue_no}?`} action="Batalkan kunjungan" open={open} onClose={() => setOpen(false)} onSubmit={(r) => cancel.mutateAsync(r)} />
@@ -28,6 +28,7 @@ const PatientRow = ({ p }: { p: Patient }) => { const { is } = useSession(); ret
       <div className="text-sm text-soft">{person(p)}, lahir {date(p.birth_date)}, No. RM {p.mrn}{p.nik_masked && `, NIK ${p.nik_masked}`}</div>
     </div>
     <ButtonLink to={`/pasien/${p.id}/ubah`} variant="quiet">Ubah data</ButtonLink>
+    {is("medical_records") && !DEMO && <ButtonLink to={`/pasien/${p.id}/gabung`} variant="quiet">Gabungkan data ganda</ButtonLink>}
     {is("registration") && <ButtonLink to={`/kunjungan/baru/${p.id}`} variant="primary">Daftarkan kunjungan</ButtonLink>}
   </li>
 ); };
@@ -140,11 +141,12 @@ function EncounterForm({ patient, units }: { patient: Patient; units: Unit[] }) 
   const [payer, setPayer] = useState("Umum");
   const [consent, setConsent] = useState<"granted" | "refused" | "later">("later");
   const [by, setBy] = useState({ given_by: patient.full_name, relationship: "Pasien sendiri" });
+  const [late, setLate] = useState<string | null>(null);         // waktu kejadian dari formulir kertas
   const doctors = units.find((u) => u.id === unitId)?.doctors ?? [];
-  const save = useAction((b: EncounterInput) => api.post<Encounter>("/encounters", b), (e) => { toast(`${patient.full_name} masuk antrean ${e.queue_no}.`); go("/"); });
+  const save = useAction((b: EncounterInput) => api.post<Encounter>("/encounters", b), (e) => { toast(`${patient.full_name} masuk antrean ${e.queue_no}.${late ? " Pilih tanggal kejadiannya di antrean untuk membukanya." : ""}`); go("/"); });
   return (
     <form className="max-w-3xl space-y-5" onSubmit={(ev) => { ev.preventDefault();
-      save.mutate({ patient_id: patient.id, unit_id: unitId, doctor_id: doctorId, payer,
+      save.mutate({ patient_id: patient.id, unit_id: unitId, doctor_id: doctorId, payer, ...(late && { occurred_at: new Date(late).toISOString() }),
         ...(consent !== "later" && { consent: { status: consent, ...by, text_version: facility.data?.consent_version ?? "" } }) },
         { onError: () => void facility.refetch() }); }}>
       <div className="card"><div className="text-lg font-bold">{patient.full_name}</div>
@@ -156,6 +158,8 @@ function EncounterForm({ patient, units }: { patient: Patient; units: Unit[] }) 
           <option value="" disabled>Pilih dokter</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select></Field>
         <Field label="Penjamin"><select className="field" value={payer} onChange={(e) => setPayer(e.target.value)}>{["Umum", "BPJS Kesehatan", "Asuransi", "Perusahaan"].map((x) => <option key={x}>{x}</option>)}</select></Field>
       </div>
+      {!DEMO && <section className="card"><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={late != null} onChange={(e) => setLate(e.target.checked ? "" : null)} />Kunjungan ini sudah terjadi dan dimasukkan dari formulir kertas</label>
+        {late != null && <div className="max-w-xs"><Field label="Waktu kejadian"><input type="datetime-local" required className="field" max={`${today()}T23:59`} value={late} onChange={(e) => setLate(e.target.value)} /></Field></div>}</section>}
       <fieldset className="card">
         <legend className="float-left mb-2 w-full font-semibold">Persetujuan rekaman suara</legend>
         <p className="clear-both text-soft">{facility.data?.consent_text}</p>
