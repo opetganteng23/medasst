@@ -266,6 +266,59 @@ class VocabTerm(_Fasilitas, Base):
     term: Mapped[str] = mapped_column(Text)
 
 
+class Entitlement(_Umum, Base):
+    """Hak memakai fitur. Hanya admin aplikasi yang bisa menulis. Tanpa unit berarti semua poli di fasilitas itu,
+    tanpa fasilitas berarti seluruh organisasi."""
+    __tablename__ = "entitlements"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id"], ["organizations.id"], name="fk_entitlements_organization"),
+        _facility_fk("entitlements"), _unit_fk("entitlements"),
+        Index("ix_entitlements_org", "organization_id", "feature"),
+        CheckConstraint("unit_id IS NULL OR facility_id IS NOT NULL", name="ck_entitlements_unit_scope"),
+        CheckConstraint("ends_on >= starts_on", name="ck_entitlements_period"),
+        CheckConstraint("quota > 0", name="ck_entitlements_quota"),
+        CheckConstraint("feature NOT LIKE 'core.%'", name="ck_entitlements_not_core"),
+        CheckConstraint(_in("source", ("PLAN", "ADDON", "TRIAL", "PILOT")), name="ck_entitlements_source"))
+    organization_id: Mapped[UUID]
+    facility_id: Mapped[UUID | None]
+    unit_id: Mapped[UUID | None]
+    feature: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    quota: Mapped[int | None]                   # konsultasi AI per bulan; kosong = tanpa batas
+    starts_on: Mapped[date]
+    ends_on: Mapped[date]                       # hari terakhir yang masih termasuk paket
+    reason: Mapped[str] = mapped_column(Text)
+    contract_no: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[UUID]                    # admin aplikasi, dari organisasi lain
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UnitFeature(_Fasilitas, Base):
+    """Saklar per poli untuk fitur yang sudah menjadi hak. Tanpa baris berarti menyala."""
+    __tablename__ = "unit_features"
+    __table_args__ = (_unit_fk("unit_features"), UniqueConstraint("unit_id", "feature", name="uq_unit_features"),
+                      CheckConstraint("feature NOT LIKE 'core.%'", name="ck_unit_features_not_core"))
+    unit_id: Mapped[UUID]
+    feature: Mapped[str] = mapped_column(Text)
+    enabled: Mapped[bool]
+
+
+class UsageEvent(_Fasilitas, Base):
+    """Satu tahap pemakaian fitur. Tanpa data pasien dan isi klinis, jadi aman dilihat admin aplikasi."""
+    __tablename__ = "usage_events"
+    __table_args__ = (_unit_fk("usage_events"), UniqueConstraint("event_key", name="uq_usage_events_key"),
+                      Index("ix_usage_events_time", "facility_id", "created_at"))
+    unit_id: Mapped[UUID]
+    feature: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str] = mapped_column(Text)
+    event_key: Mapped[str] = mapped_column(Text)    # tahap yang sama dari data yang sama hanya tercatat sekali
+    user_id: Mapped[UUID | None]
+    role: Mapped[str] = mapped_column(Text)
+    result: Mapped[str] = mapped_column(Text)
+    error_code: Mapped[str | None] = mapped_column(Text)
+    duration_ms: Mapped[int | None]
+
+
 # ---------- isi klinis: RLS membatasi per fasilitas (KLINIS di migrations/kebijakan.py) ----------
 def _patient_fk(tabel: str, kolom: str = "patient_id") -> ForeignKeyConstraint:
     return ForeignKeyConstraint(["organization_id", "facility_id", kolom],

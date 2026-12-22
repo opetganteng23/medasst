@@ -63,7 +63,7 @@ def test_enkripsi_terikat_organisasi_dan_kolom():
 
 # ---------- izin ----------
 # Boleh dipakai semua yang sudah login. Endpoint lain wajib menyebut izinnya.
-TANPA_IZIN_KHUSUS = {"/facilities", "/facilities/{facility_id}", "/units", "/schedules",
+TANPA_IZIN_KHUSUS = {"/me/features", "/facilities", "/facilities/{facility_id}", "/units", "/schedules",
                      "/facilities/{facility_id}/note-templates", "/facilities/{facility_id}/vocab-terms"}
 
 

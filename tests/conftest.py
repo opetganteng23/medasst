@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from uuid import uuid4
 
 import psycopg
@@ -10,9 +11,10 @@ from medasst import crypto, main
 from medasst.auth import routes, service
 from medasst.auth.cli import buat_admin
 from medasst.config import settings
-from medasst.db.models import AuthSession, Facility, Organization, Unit, User, UserRole
-from medasst.db.session import TenantContext, tenant_session
+from medasst.db.models import AuthSession, Entitlement, Facility, Organization, Unit, User, UserRole
+from medasst.db.session import TenantContext, set_local, tenant_session
 from medasst.db.siapkan import siapkan
+from medasst.features import today
 
 KUNCI = crypto.new_key()
 
@@ -140,6 +142,18 @@ class RS:
         c.base_url = "https://testserver/api/v1/"
         c.uid = uid
         return c
+
+    def buka(self, fitur="scribe.soap", unit="unit", hari=60, mulai=0, quota=None):
+        """Beri hak fitur langsung lewat pemilik tabel."""
+        hari_ini = today("Asia/Jakarta")
+        with tenant_session(self.ctx, self.owner) as s:
+            set_local(s, platform="on")
+            e = Entitlement(organization_id=self.org, facility_id=self.fac, unit_id=unit and getattr(self, unit),
+                            feature=fitur, source="PILOT", quota=quota, starts_on=hari_ini + timedelta(mulai),
+                            ends_on=hari_ini + timedelta(hari), reason="uji", created_by=uuid4())
+            s.add(e)
+            s.flush()
+            return e.id
 
     def baca(self, stmt):
         with tenant_session(self.ctx, self.pg) as s:
