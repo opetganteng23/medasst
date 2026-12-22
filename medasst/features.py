@@ -60,6 +60,10 @@ def today(tz: str) -> date:
     return datetime.now(ZoneInfo(tz)).date()
 
 
+def zone(s: Session, facility_id: UUID | None) -> ZoneInfo:
+    return ZoneInfo(s.scalar(select(Facility.timezone).where(Facility.id == facility_id)) or "Asia/Jakarta")
+
+
 def state(e: Entitlement, hari_ini: date) -> str:
     if e.revoked_at:
         return "revoked"
@@ -107,7 +111,7 @@ def require(s: Session, unit: Unit, feature: str) -> None:
 
 
 def quota_used(s: Session, e: Entitlement) -> int:
-    tz = ZoneInfo(s.scalar(select(Facility.timezone).where(Facility.id == e.facility_id)) or "Asia/Jakarta")
+    tz = zone(s, e.facility_id)
     awal = datetime.combine(datetime.now(tz).date().replace(day=1), time(), tz)
     q = select(func.count()).select_from(UsageEvent).where(
         UsageEvent.organization_id == e.organization_id, UsageEvent.feature == QUOTA_FEATURE,
