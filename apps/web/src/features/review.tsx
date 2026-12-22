@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { useParams } from "react-router";
 import { DEMO, api } from "../api/client";
 import { ApiError } from "../api/errors";
-import type { AnyItem, Encounter, Finding, Note, Patient, Soap, Transcript } from "../api/types";
+import type { AnyItem, Encounter, Finding, Note, Page, Patient, Soap, Transcript } from "../api/types";
 import { useAction } from "../app/session";
 import { Badge, Button, ButtonLink, Dialog, Field, Load, Notice, PatientBar, ReasonDialog, useToast } from "../components/ui";
 import { date, dateTime } from "../lib/labels";
@@ -19,7 +19,7 @@ export function Review() {
   return <Load q={enc}>{(e) => (<>
     <PatientBar e={e} />
     {!e.note_id ? <Notice action={<ButtonLink to={`/konsultasi/${e.id}`} variant="primary">Buka konsultasi</ButtonLink>}>Kunjungan ini belum punya catatan.</Notice>
-      : <Load q={note}>{(n) => (n.status === "IN_REVIEW" ? <Editor key={n.id} e={e} initial={n} /> : <Approved e={e} n={n} />)}</Load>}
+      : <Load q={note}>{(n) => (["DRAFT", "IN_REVIEW"].includes(n.status) ? <Editor key={n.id} e={e} initial={n} /> : <Approved e={e} n={n} />)}</Load>}
   </>)}</Load>;
 }
 
@@ -42,12 +42,14 @@ function TranscriptPane({ e, active }: { e: Encounter; active: string | null }) 
 
 // ---------- draf yang sedang diperiksa ----------
 type SaveState = "saved" | "saving" | "conflict" | "error";
+const UNSURE = ["SAF-016"];       // sama dengan centang "AI tidak yakin" di isiannya, jadi tidak ditampilkan dua kali
 
 /** Menyimpan otomatis satu per satu, supaya versi catatan tidak saling mendahului. */
 function useDraft(initial: Note) {
   const [soap, setSoap] = useState(initial.soap);
   const [server, setServer] = useState(initial);
   const [state, setState] = useState<SaveState>("saved");
+  const [problem, setProblem] = useState("");
   const latest = useRef(initial.soap), version = useRef(initial.version), busy = useRef(false), dirty = useRef(false), timer = useRef(0);
   const flush = useCallback(async () => {
     clearTimeout(timer.current);
@@ -62,6 +64,7 @@ function useDraft(initial: Note) {
       setState("saved");
     } catch (e) {
       dirty.current = true;
+      setProblem((e as Error).message);
       setState(e instanceof ApiError && e.code === "NOTE_VERSION_CONFLICT" ? "conflict" : "error");
     } finally { busy.current = false; }
   }, [initial.id]);
@@ -71,16 +74,16 @@ function useDraft(initial: Note) {
     setState("saving"); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 500);
   };
   useEffect(() => () => { void flush(); }, [flush]);
-  return { soap, server, setServer, state, change, flush };
+  return { soap, server, setServer, state, problem, change, flush };
 }
 
 function Editor({ e, initial }: { e: Encounter; initial: Note }) {
-  const { soap, server, setServer, state, change, flush } = useDraft(initial);
+  const { soap, server, setServer, state, problem, change, flush } = useDraft(initial);
   const [active, setActive] = useState<string | null>(null);
   const [approving, setApproving] = useState(false);
   const patient = useQuery({ queryKey: ["patient", e.patient.id], queryFn: () => api.get<Patient>(`/patients/${e.patient.id}`) });
   const unconfirmed = listItems(soap).filter((i) => i.item.perlu_konfirmasi).length;
-  const open = server.findings.filter((f) => !f.resolution);
+  const open = server.findings.filter((f) => !f.resolution && !UNSURE.includes(f.rule));
   const blocking = open.filter((f) => f.blocking).length;
   const hasTranscript = !!e.recording_id;
   const wait = state === "conflict" ? "Catatan berubah di tab lain." : state === "error" ? "Perubahan belum tersimpan." : state === "saving" ? "Menyimpan…"
@@ -90,7 +93,7 @@ function Editor({ e, initial }: { e: Encounter; initial: Note }) {
       <div><h1>{server.previous_id ? "Koreksi catatan" : "Periksa catatan"}</h1>
         <p className="text-soft">{server.origin === "AI" ? "Draf ini disusun AI dari rekaman, dan belum menjadi catatan medis sampai Anda menyetujuinya." : "Catatan manual."}{server.amend_reason && ` Alasan koreksi: ${server.amend_reason}`}</p></div>
       {state === "conflict" && <Notice tone="bad" action={<Button onClick={() => location.reload()}>Muat ulang</Button>}>Catatan ini sudah diubah di tab lain. Perubahan terakhir di tab ini belum tersimpan, salin dulu bila masih diperlukan.</Notice>}
-      {state === "error" && <Notice tone="bad" action={<Button onClick={() => flush()}>Simpan lagi</Button>}>Perubahan belum tersimpan. Jangan tutup halaman ini.</Notice>}
+      {state === "error" && <Notice tone="bad" action={<Button onClick={() => flush()}>Simpan lagi</Button>}>{problem} Perubahan belum tersimpan. Jangan tutup halaman ini.</Notice>}
       <Load q={patient}>{(p) => <AllergyNotice p={p} />}</Load>
       {open.length > 0 && <FindingList noteId={server.id} findings={open} onResolved={setServer} settled={state === "saved"} />}
       {soap.bagian_tidak_jelas.length > 0 && <Notice tone="ai"><b>Tidak jelas di rekaman:</b> {soap.bagian_tidak_jelas.join(" ")}</Notice>}
@@ -105,7 +108,8 @@ function Editor({ e, initial }: { e: Encounter; initial: Note }) {
       </div>
     </div>
     <div className="no-print sticky bottom-0 z-10 -mx-4 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 sm:-mx-8 sm:px-8">
-      <span role="status" className={blocking || unconfirmed ? "font-semibold" : "font-semibold text-ok"}>{wait}</span>
+      <span role="status" className={`flex-1 font-semibold ${blocking || unconfirmed ? "" : "text-ok"}`}>{wait}</span>
+      <VoidButton n={server} />
       <Button variant="primary" disabled={state !== "saved" || blocking + unconfirmed > 0} onClick={() => setApproving(true)}>Setujui catatan</Button>
     </div>
     <ApproveDialog e={e} note={server} open={approving} onClose={() => setApproving(false)} />
@@ -167,6 +171,7 @@ function GroupEditor({ g, soap, onChange, findings, onEvidence }: { g: Group; so
                 <Button variant="quiet" aria-label={`Hapus ${itemText(item)}`} onClick={() => put(items.filter((_, j) => j !== i))}>Hapus</Button>
               </span>
             </div>
+            {"diucapkan_dokter" in item && !item.diucapkan_dokter && <Button className="mt-2" onClick={() => replace(i, { diucapkan_dokter: true, source_type: "MANUAL", source_id: "", bukti: "", bukti_valid: null, waktu: "", perlu_konfirmasi: false, diubah_dokter: true })}>Benar, ini diagnosis saya</Button>}
             {item.perlu_konfirmasi && <label className="mt-2 flex min-h-11 items-center gap-2 rounded-lg bg-ai-tint px-3 text-ai"><input type="checkbox" checked={false} onChange={() => replace(i, { perlu_konfirmasi: false })} />AI tidak yakin. Centang bila isian ini sudah benar.</label>}
           </div>);
       })}
@@ -185,9 +190,31 @@ function ItemForm({ item, type, onSave, onCancel }: { item: AnyItem; type: ItemT
       <div className="grid gap-3 sm:grid-cols-2">{SPEC[type].map(([k, label, options]) => (
         <Field key={k} label={label}>{options ? <select className="field" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })}>{options.map((o) => <option key={o}>{o}</option>)}</select>
           : <input className="field" autoFocus={k === main} required={k === main} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</Field>))}</div>
+      {type === "diagnosis" && !DEMO && <IcdSearch name={v.nama} onPick={(code, name) => setV({ ...v, icd10_kode: code, icd10_nama: name })} />}
       <div className="mt-3 flex justify-end gap-2"><Button onClick={onCancel}>Batal</Button><Button type="submit" variant="primary">Simpan isian</Button></div>
     </form>
   );
+}
+
+/** Saran kode dari daftar yang terpasang di server, dicari memakai nama diagnosis yang diketik. */
+function IcdSearch({ name, onPick }: { name: string; onPick: (code: string, name: string) => void }) {
+  const [text, setText] = useState("");
+  const term = (text || name).trim();
+  const q = useQuery({ queryKey: ["icd10", term], enabled: term.length > 1, placeholderData: (d) => d, queryFn: () => api.get<Page<{ code: string; name: string }>>(`/terminology/icd10?q=${encodeURIComponent(term)}`) });
+  return (
+    <div className="mt-3 rounded-lg bg-ground p-3"><Field label="Cari kode ICD-10"><input type="search" className="field" value={text} placeholder={name} onChange={(e) => setText(e.target.value)} /></Field>
+      <div className="mt-2 flex max-h-44 flex-wrap gap-2 overflow-y-auto">{q.data?.items.map((x) => <button key={x.code} type="button" className="min-h-11 rounded-lg border border-line bg-white px-3 text-left hover:bg-brand-tint" onClick={() => onPick(x.code, x.name)}><b>{x.code}</b> {x.name}</button>)}
+        {q.data?.items.length === 0 && <span className="text-sm text-soft">Tidak ada di daftar yang terpasang. Kodenya tetap bisa diketik sendiri.</span>}</div></div>
+  );
+}
+
+/** Untuk catatan yang tertulis di pasien yang salah. Isinya tetap tersimpan, hanya tidak berlaku lagi. */
+function VoidButton({ n }: { n: Note }) {
+  const [open, setOpen] = useState(false), toast = useToast();
+  const run = useAction((reason: string) => api.post<Note>(`/notes/${n.id}/void`, { reason }), () => toast("Catatan dibatalkan."));
+  if (DEMO) return null;
+  return (<><Button variant="danger" onClick={() => setOpen(true)}>Batalkan catatan</Button>
+    <ReasonDialog title="Batalkan catatan ini?" label="Alasan pembatalan" action="Batalkan catatan" open={open} onClose={() => setOpen(false)} onSubmit={(r) => run.mutateAsync(r)} /></>);
 }
 
 const Identity = ({ e }: { e: Encounter }) => (
@@ -225,21 +252,22 @@ function Approved({ e, n }: { e: Encounter; n: Note }) {
   const [amending, setAmending] = useState(false);
   const toast = useToast();
   const previous = useQuery({ queryKey: ["note", n.previous_id], enabled: !!n.previous_id, queryFn: () => api.get<Note>(`/notes/${n.previous_id}`) });
-  const text = soapToText(n.soap);
+  const copyText = useQuery({ queryKey: ["copy-text", n.id], enabled: copying, queryFn: () => api.get<{ text: string }>(`/notes/${n.id}/copy-text`) });
+  const text = copyText.data?.text ?? "";
   const copy = useAction(async () => { await navigator.clipboard.writeText(text); await api.post(`/notes/${n.id}/copied`); }, () => { setCopying(false); toast("SOAP tersalin. Tempel di rekam medis pasien yang sama."); });
   const amend = useAction((reason: string) => api.post<Note>(`/notes/${n.id}/amend`, { reason }));
   return (<>
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1>Catatan medis</h1><p className="text-soft">Disetujui {n.approved_by}, {n.approved_at && dateTime(n.approved_at)}</p></div>
-      <div className="no-print flex flex-wrap gap-2"><Button variant="primary" onClick={() => setCopying(true)}>Salin untuk SIMRS</Button><ButtonLink to={`/dokumen/${e.id}`}>Surat dan dokumen</ButtonLink><Button onClick={() => setAmending(true)}>Buat koreksi</Button></div></div>
+      <div className="no-print flex flex-wrap gap-2"><Button variant="primary" onClick={() => setCopying(true)}>Salin untuk SIMRS</Button><ButtonLink to={`/dokumen/${e.id}`}>Surat dan dokumen</ButtonLink><Button onClick={() => setAmending(true)}>Buat koreksi</Button><VoidButton n={n} /></div></div>
     <div className="max-w-3xl space-y-5">
-      {previous.data?.copied_at && !n.copied_at && <Notice tone="ai">Versi sebelum koreksi sudah pernah disalin. Perbarui juga catatan di SIMRS.</Notice>}
+      {n.simrs_outdated && <Notice tone="ai">Versi sebelum koreksi sudah pernah disalin. Perbarui juga catatan di SIMRS.</Notice>}
       <SoapView soap={n.soap} />
       {previous.data && <details className="card"><summary className="font-semibold">Versi sebelum koreksi ({n.amend_reason})</summary><pre className="mt-3 whitespace-pre-wrap font-sans">{soapToText(previous.data.soap)}</pre></details>}
     </div>
     <Dialog open={copying} onClose={() => setCopying(false)} title="Salin untuk SIMRS">
       <div className="space-y-4"><p>Buka pasien ini di SIMRS, lalu cocokkan nama dan No. RM sebelum menempel.</p><Identity e={e} />
         <Field label="Teks yang disalin"><textarea readOnly rows={6} className="field max-h-60 text-sm" value={text} onFocus={(x) => x.target.select()} /></Field>
-        <div className="flex justify-end gap-2"><Button onClick={() => setCopying(false)}>Batal</Button><Button variant="primary" disabled={copy.isPending} onClick={() => copy.mutate(undefined)}>Pasien cocok, salin</Button></div></div>
+        <div className="flex justify-end gap-2"><Button onClick={() => setCopying(false)}>Batal</Button><Button variant="primary" disabled={copy.isPending || !text} onClick={() => copy.mutate(undefined)}>Pasien cocok, salin</Button></div></div>
     </Dialog>
     <ReasonDialog title="Buat koreksi" label="Alasan koreksi" action="Buat koreksi" open={amending} onClose={() => setAmending(false)} onSubmit={(r) => amend.mutateAsync(r)} />
   </>);

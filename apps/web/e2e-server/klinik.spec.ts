@@ -38,7 +38,7 @@ async function firstLogin(p: Page, mail: string) {
   return spare;
 }
 
-test("pasien baru sampai ruang dokter, tersimpan di database", async ({ page }) => {
+test("pasien baru sampai SOAP disetujui, dikoreksi, dan diekspor", async ({ page }) => {
   await login(page, "daftar", "password-yang-salah");
   await expect(page.getByRole("alert")).toBeVisible();
   await login(page, "daftar");
@@ -83,9 +83,65 @@ test("pasien baru sampai ruang dokter, tersimpan di database", async ({ page }) 
   await expect(page.getByRole("alert")).toContainText("Amoxicillin");
   await expect(page.getByText("38,4 °C")).toBeVisible();
   await button(page, "Identitas cocok, mulai konsultasi").click();
-  await expect(page.getByText(/Konsultasi sudah dimulai/)).toBeVisible();
+  await button(page, "Tulis catatan sendiri").click();
+  await expect(page.getByRole("heading", { name: "Periksa catatan" })).toBeVisible();
+  await expect(page.getByText("Demam 3 hari")).toBeVisible();        // terisi dari triase
+  await button(page, "Tambah Diagnosis").click();
+  await page.getByLabel("Diagnosis", { exact: true }).fill("faringitis");
+  await button(page, /^J02/).first().click();
+  await button(page, "Simpan isian").click();
+  await button(page, "Tambah Resep").click();
+  for (const [k, v] of [["Obat", "Amoxicillin"], ["Kekuatan", "500 mg"], ["Dosis", "1 kapsul"], ["Frekuensi", "3x sehari"]]) await page.getByLabel(k, { exact: true }).fill(v);
+  await button(page, "Simpan isian").click();
+  await expect(page.getByText(/Amoxicillin mungkin bertentangan/)).toBeVisible();
+  await expect(button(page, "Setujui catatan")).toBeDisabled();
+  await button(page, "Lanjut dengan alasan").click();
+  await page.getByLabel(/Alasan klinis/).fill("Alergi sudah diklarifikasi pasien");
+  await button(page, "Simpan alasan").click();
+  await expect(page.getByText("Siap disetujui.")).toBeVisible();
+  const approve = async () => {
+    await button(page, "Setujui catatan").click();
+    await page.getByLabel("Password Anda").fill(PASSWORD);
+    await page.getByRole("dialog").getByRole("button", { name: "Setujui" }).click();
+    await expect(page.getByRole("heading", { name: "Catatan medis" })).toBeVisible();
+  };
+  await approve();
+
+  await link(page, "Surat dan dokumen").click();
+  await button(page, "Surat sakit").click();
+  await button(page, "Buat surat").click();
+  await expect(page.getByText(/beristirahat selama 2 hari/)).toBeVisible();
+  await button(page, "Kembali").click();
+  await link(page, "Kembali ke catatan").click();
+
+  await button(page, "Salin untuk SIMRS").click();
+  await expect(page.getByLabel("Teks yang disalin")).toHaveValue(/Contoh Satu/);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await button(page, "Pasien cocok, salin").click();
+  await expect(page.getByText(/SOAP tersalin/)).toBeVisible();
+  await button(page, "Buat koreksi").click();
+  await page.getByLabel("Alasan koreksi").fill("Dosis salah ketik");
+  await page.getByRole("dialog").getByRole("button", { name: "Buat koreksi" }).click();
+  await button(page, /^Ubah Amoxicillin/).click();
+  await page.getByLabel("Dosis").fill("2 kapsul");
+  await button(page, "Simpan isian").click();
+  await expect(page.getByText("Siap disetujui.").or(button(page, "Lanjut dengan alasan"))).toBeVisible();
+  if (await button(page, "Lanjut dengan alasan").isVisible()) {
+    await button(page, "Lanjut dengan alasan").click();
+    await page.getByLabel(/Alasan klinis/).fill("Alergi sudah diklarifikasi pasien");
+    await button(page, "Simpan alasan").click();
+  }
+  await expect(page.getByText("Siap disetujui.")).toBeVisible();
+  await approve();
+  await expect(page.getByText(/Perbarui juga catatan di SIMRS/)).toBeVisible();
   await page.reload();
-  await expect(page.getByText(/Konsultasi sudah dimulai/)).toBeVisible();
+  await expect(page.getByText(/2 kapsul/)).toBeVisible();
+
+  await login(page, "rekammedis");
+  await menu(page, "Ekspor rekam medis");
+  const file = page.waitForEvent("download");
+  await link(page, "Unduh berkas JSON").click();
+  expect((await file).suggestedFilename()).toMatch(/^rekam-medis-.*json$/);
 });
 
 test("admin RS memasang MFA, mengundang dokter, dan mengatur poli", async ({ page }) => {

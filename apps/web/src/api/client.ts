@@ -7,7 +7,7 @@ import type { ApiErrorBody, Page } from "./types";
 const live = import.meta.env.VITE_API === "http" || (typeof document !== "undefined" && document.documentElement.dataset.api === "http");
 export const DEMO = !live;
 /** Bagian yang belum punya endpoint di server. Hapus satu per satu setelah tersambung. */
-export const READY = { ai: DEMO, notes: DEMO, usage: DEMO, security: DEMO };
+export const READY = { ai: DEMO, usage: DEMO, security: DEMO };
 /** Dibangun sebagai satu halaman pratinjau di dalam bingkai: alamat dan cetak tidak tersedia di sana. */
 export const PREVIEW = import.meta.env.VITE_PREVIEW === "1";
 

@@ -20,12 +20,12 @@ function Center({ e, noteId }: { e: Encounter; noteId: string }) {
   const [asking, setAsking] = useState<"sick_leave" | "referral" | null>(null);
   const [shown, setShown] = useState<ClinicalDocument | null>(null);
   const [f, setF] = useState({ days: "2", start: today(), destination: "", reason: "" });
-  const create = useAction((kind: DocumentKind) => api.post<ClinicalDocument>(`/encounters/${e.id}/documents`, { kind, fields: f }), (d) => { setAsking(null); setShown(d); });
+  const create = useAction((kind: DocumentKind) => api.post<ClinicalDocument>(`/encounters/${e.id}/documents`, { kind, fields: kind === "sick_leave" ? { starts_on: f.start, days: Number(f.days) } : kind === "referral" ? { to: f.destination, reason: f.reason } : {} }), (d) => { setAsking(null); setShown(d); });
   if (note.data && note.data.status !== "APPROVED") return <Notice action={<ButtonLink to={`/catatan/${e.id}`} variant="primary">Periksa catatan</ButtonLink>}>Dokumen dibuat dari catatan yang sudah disetujui.</Notice>;
   if (shown) return (
     <div className="max-w-2xl">
-      <div className="no-print mb-4 flex justify-between gap-2"><Button onClick={() => setShown(null)}>Kembali</Button>{!PREVIEW && <Button variant="primary" onClick={() => window.print()}>Cetak</Button>}</div>
-      <article className="card min-h-96"><h1 className="mb-6 text-center">{shown.title}</h1><p className="whitespace-pre-wrap">{shown.body}</p><p className="mt-12 text-right">{dateTime(shown.created_at)}<br /><br /><br /><b>{shown.created_by}</b></p></article>
+      <div className="no-print mb-4 flex justify-between gap-2"><Button onClick={() => setShown(null)}>Kembali</Button>{!PREVIEW && <Button variant="primary" onClick={() => { void api.post(`/documents/${shown.id}/printed`).catch(() => null); window.print(); }}>Cetak</Button>}</div>
+      <article className="card min-h-96"><h1 className="sr-only">{shown.title}</h1><p className="whitespace-pre-wrap">{shown.body}</p></article>
     </div>);
   return (<>
     <PageHead title="Surat dan dokumen" action={<ButtonLink to={`/catatan/${e.id}`}>Kembali ke catatan</ButtonLink>} />
@@ -46,5 +46,19 @@ function Center({ e, noteId }: { e: Encounter; noteId: string }) {
         <div className="flex justify-end gap-2"><Button onClick={() => setAsking(null)}>Batal</Button><Button type="submit" variant="primary" disabled={create.isPending}>Buat surat</Button></div>
       </form>
     </Dialog>
+  </>);
+}
+
+/** Data milik klinik selalu bisa diambil, apa pun paketnya. */
+export function ExportRecords() {
+  const [f, setF] = useState({ from: today(), to: today() });
+  return (<>
+    <PageHead title="Ekspor rekam medis" sub="Semua kunjungan, triase, catatan yang disetujui, dan dokumen pada rentang tanggal ini." />
+    <section className="card max-w-2xl space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2"><Field label="Dari tanggal"><input type="date" className="field" value={f.from} max={f.to} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>
+        <Field label="Sampai tanggal" hint="Paling lama satu tahun."><input type="date" className="field" value={f.to} min={f.from} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field></div>
+      <Notice tone="ai">Berkas ini berisi data pasien. Simpan di tempat yang aman. Setiap unduhan tercatat di log aktivitas.</Notice>
+      {f.from && f.to && <a className="inline-flex min-h-11 items-center rounded-lg bg-brand px-4 font-semibold text-white hover:bg-[#0a6764]" download href={`/api/v1/exports/records?date_from=${f.from}&date_to=${f.to}`}>Unduh berkas JSON</a>}
+    </section>
   </>);
 }

@@ -11,6 +11,7 @@ import { setMe, useSession } from "./session";
 const MENU: { to: string; label: string; roles: (Role | "platform_admin")[]; ready?: boolean }[] = [
   { to: "/", label: "Beranda", roles: ["registration", "nurse", "doctor", "facility_admin", "medical_records", "manager", "auditor"] },
   { to: "/pasien", label: "Pasien", roles: ["registration", "medical_records"] },
+  { to: "/ekspor", label: "Ekspor rekam medis", roles: ["medical_records"], ready: !DEMO },
   { to: "/antrean", label: "Papan antrean", roles: ["registration"] },
   { to: "/triase", label: "Antrean triase", roles: ["nurse"] },
   { to: "/dokter", label: "Antrean dokter", roles: ["doctor"] },
