@@ -8,6 +8,8 @@ import csv
 import re
 from pathlib import Path
 
+from . import evidence
+
 ROOT = Path(__file__).resolve().parent.parent
 
 # Daftar kecil ICD-10 yang sering dipakai di layanan primer. Untuk daftar lengkap,
@@ -42,9 +44,16 @@ ALERGI_KELAS = {
               "piroxicam", "meloxicam", "aspirin", "asetosal"],
     "sefalosporin": ["cefadroxil", "sefadroksil", "cefixime", "sefiksim", "ceftriaxone", "cephalexin"],
 }
-ALERGI_ALIAS = {"amoxicillin": "penisilin", "amoksisilin": "penisilin", "penicillin": "penisilin",
-                "antalgin": "metamizol", "asam mefenamat": "nsaid", "ibuprofen": "nsaid", "aspirin": "nsaid",
-                "obat anti nyeri": "nsaid", "sulfa": "sulfa", "nsaid": "nsaid", "sefalosporin": "sefalosporin"}
+# Sebutan lain untuk sebuah kelompok, di luar nama kelompok dan nama obat anggotanya.
+ALERGI_ALIAS = {"penicillin": "penisilin", "obat anti nyeri": "nsaid", "antinyeri": "nsaid"}
+
+
+def _obat_terkait(alergi: str) -> set[str]:
+    """Semua obat dari kelompok yang disebut, lewat nama kelompok, nama anggotanya, atau sebutan lain."""
+    kelas = {k for k, obat in ALERGI_KELAS.items() if k in alergi or any(o in alergi for o in obat)}
+    kelas |= {k for alias, k in ALERGI_ALIAS.items() if alias in alergi}
+    return {o for k in kelas for o in ALERGI_KELAS[k]}
+
 
 FREK_RE = re.compile(r"(\d\s*[x×]\s*(sehari|\d)|[sbtq]\.?\s?d\.?\s?d|tiap\s+\d+\s*jam|per\s+\d+\s*jam|"
                      r"sekali sehari|\d+\s*kali|p\.?r\.?n|bila perlu|bila demam|bila nyeri|malam)", re.I)
@@ -72,8 +81,9 @@ def _alergi_teks(soap: dict, triase: dict | None) -> list[str]:
 
 
 def check(soap: dict, triase: dict | None = None) -> list[dict]:
-    """Kembalikan daftar {jenis, pesan, lokasi, tingkat: 'info'|'peringatan'|'bahaya'}."""
-    hasil: list[dict] = []
+    """Kembalikan daftar {jenis, pesan, lokasi, tingkat: 'info'|'peringatan'|'bahaya'}. Temuan dengan
+    `memblokir` menahan persetujuan. `soap` harus sudah melewati evidence.attach()."""
+    hasil: list[dict] = evidence.findings(soap)
     icd = _icd10_list()
     pakai_lengkap = (ROOT / "icd10.csv").exists()
 
@@ -105,10 +115,10 @@ def check(soap: dict, triase: dict | None = None) -> list[dict]:
             hasil.append({"jenis": "dosis", "tingkat": "peringatan", "lokasi": loc,
                           "pesan": f"{r.get('nama_obat')}: aturan pakai/frekuensi belum berformat wajar."})
         for a in alergi:
-            kelas = next((k for alias, k in ALERGI_ALIAS.items() if alias in a), None)
-            terkait = ALERGI_KELAS.get(kelas, []) if kelas else []
+            terkait = _obat_terkait(a)
             kata_alergi = [w for w in re.findall(r"[a-z]{4,}", a) if w not in {"alergi", "obat", "riwayat"}]
             if any(t in nama for t in terkait) or any(w in nama for w in kata_alergi):
                 hasil.append({"jenis": "alergi", "tingkat": "bahaya", "lokasi": loc,
-                              "pesan": f"{r.get('nama_obat')} mungkin bertentangan dengan riwayat alergi: '{a.strip()}'."})
+                              "pesan": f"{r.get('nama_obat')} mungkin bertentangan "
+                                       f"dengan riwayat alergi: '{a.strip()}'."})
     return hasil

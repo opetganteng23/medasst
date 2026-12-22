@@ -16,10 +16,10 @@ Tidak ada yang tersimpan sebelum dokter menekan **Setujui & simpan**.
 |---|---|---|
 | 0. Triase perawat *(tambahan MVP)* | Perawat + AI | Tab 1: perawat menyebut tanda vital & keluhan awal → Claude Haiku 5.5 mengisi tabel → perawat konfirmasi |
 | 1. Rekam percakapan | Dokter | Tab 2: tombol Rekam / unggah audio / tempel transkrip |
-| 2. Suara → teks | AI 1 (STT) | Deepgram nova-3 (bahasa Indonesia, diarization, keyterm) atau OpenAI `gpt-4o-transcribe-diarize`. Peran pembicara (dokter/pasien) ditebak Claude Haiku, bisa dikoreksi |
+| 2. Suara → teks | AI 1 (STT) | Deepgram nova-3 (bahasa Indonesia, diarization, keyterm) atau OpenAI `gpt-4o-transcribe-diarize`. Claude Haiku mengusulkan peran pembicara, dan pengguna **wajib mengonfirmasi** sebelum SOAP dibuat |
 | 3. Identitas disamarkan | Sistem | `medasst/deid.py`: nama, NIK, No. RM, telepon, email, alamat, nama setelah sapaan (Pak/Bu…) → `[PASIEN]`, `[NIK]`, `[ALAMAT]`… |
-| 4. AI membaca & memilah | AI 2 (Claude Sonnet 5.5) | `medasst/llm.py`: JSON terstruktur (skema di `schemas.py`), tiap isian punya kutipan bukti + menit |
-| 5. Cek otomatis | Sistem | `medasst/validators.py`: format dosis/aturan pakai, kode ICD-10 ada di daftar, obat vs riwayat alergi |
+| 4. AI membaca & memilah | AI 2 (Claude Sonnet 5.5) | `medasst/llm.py`: JSON terstruktur (skema di `schemas.py`), tiap isian punya kutipan bukti dan ID segmen |
+| 5. Cek otomatis | Sistem | `medasst/evidence.py`: kutipan benar-benar ada di transkrip (isian tanpa bukti menahan persetujuan). `medasst/validators.py`: format dosis/aturan pakai, kode ICD-10 ada di daftar, obat vs riwayat alergi |
 | 6. Dokter memeriksa & menyetujui | Dokter | Tab 3: transkrip di kiri, formulir di kanan. Garis kuning = diisi AI, hijau = diubah dokter. Semua isian ⚠ harus dicek sebelum tombol Setujui aktif |
 
 Setelah disetujui, identitas asli dipasang kembali dan catatan disimpan ke `rekam_medis/` (JSON + Markdown,
@@ -48,8 +48,10 @@ python -m uvicorn medasst.main:app --host 127.0.0.1 --port 8000
 ```
 
 ### Mode demo (tanpa API key)
-Jika kunci belum diisi, aplikasi otomatis memakai transkrip dan hasil contoh dari `samples/`
-(`DEMO_MODE=auto`). Dengan begitu seluruh alur bisa dicoba dulu. Set `DEMO_MODE=false` untuk memaksa memakai API.
+Set `DEMO_MODE=true` di `.env`, jalankan ulang, lalu tekan setiap tombol proses tanpa mengisi rekaman. Mode ini hanya
+memakai data dari `samples/` dan menolak masukan lain. Tanpa mode demo, kunci yang kosong menghasilkan galat.
+`DEMO_MODE=auto` dari versi lama kini berarti `false`.
+
 Jika hanya `ANTHROPIC_API_KEY` yang diisi, Anda bisa menempel transkrip teks (format `[00:07] S1: teks`) dan
 Claude akan memprosesnya sungguhan.
 
@@ -71,16 +73,27 @@ Claude akan memprosesnya sungguhan.
 ```
 medasst/
   main.py        API FastAPI (triase, transcribe, soap, check, approve)
-  stt.py         Deepgram / OpenAI / demo + parser transkrip teks
+  providers/     Deepgram, OpenAI, Claude; setiap panggilan mencatat model, token, durasi, biaya
+  stt.py         pilih penyedia, ID segmen, parser transkrip teks
   deid.py        penyamaran & pemulihan identitas
-  llm.py         prompt + panggilan Claude (structured outputs)
+  llm.py         prompt dan tugas untuk Claude
+  evidence.py    verifikasi kutipan bukti (SAF-001)
   schemas.py     skema JSON triase & SOAP
   validators.py  cek otomatis tahap 5
   export.py      Markdown
   vocab.py       kosakata medis
   static/        halaman web (HTML/CSS/JS tanpa framework)
+tests/           uji otomatis
 samples/         transkrip & hasil contoh untuk mode demo
 ```
+
+## Pengujian
+```bat
+pip install -r requirements-dev.txt
+ruff check .
+pytest
+```
+Uji tidak memanggil API sungguhan. Akurasi suara dan SOAP belum diukur (lihat `evals/`).
 
 ## Langkah berikutnya (belum ada di MVP)
 Surat sakit, integrasi SIMRS/SATUSEHAT (FHIR), farmasi & billing BPJS (ICD-9-CM), login & audit per pengguna,

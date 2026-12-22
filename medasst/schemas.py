@@ -1,35 +1,40 @@
 """Skema JSON keluaran Claude (dipaksa lewat structured outputs).
 
-Setiap isian membawa `bukti` (kutipan kata per kata dari transkrip), `waktu` (mm:ss) dan
+Setiap isian membawa `bukti` (kutipan kata per kata), sumbernya (`source_type`, `source_id`), dan
 `perlu_konfirmasi` (true bila tidak jelas / tidak lengkap / tidak diucapkan eksplisit).
+Waktu dan hasil verifikasi kutipan tidak diminta dari AI; keduanya ditambahkan server (lihat evidence.py).
 """
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel
 
 
-class Isian(BaseModel):
+class Sumber(BaseModel):
+    source_type: Literal["TRANSCRIPT_SEGMENT", "TRIAGE"]
+    source_id: str          # "seg-3", atau nama isian triase, mis. "nadi"
+    bukti: str              # kutipan persis dari segmen itu ("" bila dari data triase)
+    perlu_konfirmasi: bool
+
+
+class Isian(Sumber):
     label: str              # mis. "Tekanan darah", "Nyeri kepala"
     nilai: str              # isi; tulis "[perlu konfirmasi dokter]" bila tidak jelas
-    bukti: str              # kutipan persis dari transkrip ("" bila dari data triase)
-    waktu: str              # tanda waktu kutipan, format "mm:ss" ("" bila tidak ada)
-    perlu_konfirmasi: bool
 
 
 # ---------- Triase perawat ----------
 class TriaseResult(BaseModel):
-    tekanan_darah: Optional[Isian]
-    nadi: Optional[Isian]
-    suhu: Optional[Isian]
-    laju_napas: Optional[Isian]
-    saturasi_o2: Optional[Isian]
-    berat_badan: Optional[Isian]
-    tinggi_badan: Optional[Isian]
-    gula_darah: Optional[Isian]
-    skala_nyeri: Optional[Isian]
-    keluhan_utama: Optional[Isian]
+    tekanan_darah: Isian | None
+    nadi: Isian | None
+    suhu: Isian | None
+    laju_napas: Isian | None
+    saturasi_o2: Isian | None
+    berat_badan: Isian | None
+    tinggi_badan: Isian | None
+    gula_darah: Isian | None
+    skala_nyeri: Isian | None
+    keluhan_utama: Isian | None
     keluhan_lain: list[Isian]
     alergi: list[Isian]
     catatan_perawat: list[Isian]
@@ -39,50 +44,41 @@ class TriaseResult(BaseModel):
 # ---------- Peran pembicara ----------
 class PeranPembicara(BaseModel):
     speaker: str
-    peran: Literal["dokter", "pasien", "pendamping", "perawat", "lainnya"]
+    peran: Literal["dokter", "pasien", "pendamping", "perawat", "lainnya", "SPEAKER_UNKNOWN"]
     alasan: str
 
 
-class TebakPeran(BaseModel):
+class UsulanPeran(BaseModel):
     peran: list[PeranPembicara]
 
 
 # ---------- SOAP ----------
-class Diagnosis(BaseModel):
+class Diagnosis(Sumber):
     nama: str
     jenis: Literal["kerja", "banding"]
     diucapkan_dokter: bool          # true hanya jika dokter menyebutnya
     icd10_kode: str                 # SARAN kode, wajib diverifikasi dokter
     icd10_nama: str
-    bukti: str
-    waktu: str
-    perlu_konfirmasi: bool
 
 
-class Resep(BaseModel):
+class Resep(Sumber):
     nama_obat: str
-    kekuatan: Optional[str]         # mis. "500 mg"; null bila tidak diucapkan
-    dosis: Optional[str]            # mis. "1 tablet"
-    frekuensi: Optional[str]        # mis. "3x sehari"
-    rute: Optional[str]
-    durasi: Optional[str]
-    jumlah: Optional[str]
-    instruksi: Optional[str]        # mis. "sesudah makan", "bila demam"
-    bukti: str
-    waktu: str
-    perlu_konfirmasi: bool
+    kekuatan: str | None         # mis. "500 mg"; null bila tidak diucapkan
+    dosis: str | None            # mis. "1 tablet"
+    frekuensi: str | None        # mis. "3x sehari"
+    rute: str | None
+    durasi: str | None
+    jumlah: str | None
+    instruksi: str | None        # mis. "sesudah makan", "bila demam"
 
 
-class OrderPemeriksaan(BaseModel):
+class OrderPemeriksaan(Sumber):
     pemeriksaan: str
-    alasan: Optional[str]
-    bukti: str
-    waktu: str
-    perlu_konfirmasi: bool
+    alasan: str | None
 
 
 class Subjective(BaseModel):
-    keluhan_utama: Optional[Isian]
+    keluhan_utama: Isian | None
     riwayat_penyakit_sekarang: list[Isian]
     riwayat_penyakit_dahulu: list[Isian]
     riwayat_obat: list[Isian]
@@ -105,7 +101,7 @@ class Plan(BaseModel):
     tindakan: list[Isian]
     edukasi: list[Isian]
     tindak_lanjut: list[Isian]
-    rujukan: Optional[Isian]        # null bila rujukan tidak dibahas
+    rujukan: Isian | None        # null bila rujukan tidak dibahas
 
 
 class SOAPNote(BaseModel):

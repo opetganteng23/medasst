@@ -7,6 +7,8 @@ const S = {               // state sesi
   segments: [],           // transkrip konsultasi (asli)
   segmentsDeid: [],       // transkrip tersamar (yang ditampilkan di review)
   roles: {},
+  rolesConfirmed: false,  // SOAP baru boleh dibuat setelah peran pembicara dikonfirmasi
+  calls: [],              // metadata panggilan AI (model, token, biaya), tanpa isi klinis
   soap: null,             // draf SOAP (tersamar) yang sedang diedit dokter
   mapping: {},            // token -> identitas asli (untuk dipasang kembali saat disetujui)
   checks: [],
@@ -16,6 +18,8 @@ const S = {               // state sesi
   tab: "soap",
   approved: false,
 };
+const UNKNOWN = "SPEAKER_UNKNOWN";
+const roleName = (sp) => (S.roles[sp] && S.roles[sp] !== UNKNOWN ? S.roles[sp] : `Pembicara ${sp}`);
 const RECS = {};          // rekaman audio per jenis (triase/konsultasi)
 
 // ---------- util ----------
@@ -57,14 +61,16 @@ function download(name, content, type) {
   const a = h("a", { href: URL.createObjectURL(new Blob([content], { type })), download: name });
   document.body.append(a); a.click(); a.remove();
 }
-const norm = (s) => (s || "").toLowerCase().replace(/[^\p{L}\p{N}\[\]]+/gu, " ").trim();
-function mmss(sec) { if (sec == null) return ""; sec = Math.floor(sec); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
+function mmss(ms) { if (ms == null) return ""; const sec = Math.floor(ms / 1000); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
 
 // ---------- status ----------
 api("/api/status").then((s) => {
   const el = $("#status");
-  if (s.demo_stt || s.demo_llm) {
-    el.textContent = `MODE DEMO · STT: ${s.stt_provider} · LLM: ${s.demo_llm ? "demo" : "Claude"}`;
+  if (s.demo) {
+    el.textContent = "MODE DEMO · hanya data contoh";
+    el.className = "badge warn";
+  } else if (!s.stt_ready || !s.llm_ready) {
+    el.textContent = "API key belum diisi: " + [!s.stt_ready && s.stt_provider, !s.llm_ready && "Claude"].filter(Boolean).join(", ");
     el.className = "badge warn";
   } else {
     el.textContent = `STT: ${s.stt_provider} · LLM: ${s.llm.main} / ${s.llm.fast}`;
@@ -116,7 +122,7 @@ function setupRecorder(box) {
         setLabel("Rekam ulang"); btn.classList.remove("rec");
       };
       mr.start(1000); t0 = Date.now();
-      iv = setInterval(() => (timer.textContent = mmss((Date.now() - t0) / 1000)), 500);
+      iv = setInterval(() => (timer.textContent = mmss(Date.now() - t0)), 500);
       setLabel("Stop"); btn.classList.add("rec");
     } catch (e) { toast("Mikrofon tidak bisa diakses: " + e.message, true); }
   });
@@ -152,6 +158,7 @@ const VITAL_KEYS = [["tekanan_darah", "Tekanan darah"], ["nadi", "Nadi"], ["suhu
 
 $("#btn-triase").addEventListener("click", (e) => busy(e.target, "Memproses…", async () => {
   const res = await api("/api/triase", { method: "POST", body: formFor("triase") });
+  S.calls = [...res.panggilan_ai];
   renderTriase(res);
 }));
 
@@ -186,31 +193,44 @@ function renderTriase(res) {
 // ---------- STEP 2: transkripsi ----------
 $("#btn-transcribe").addEventListener("click", (e) => busy(e.target, "Mentranskripsi…", async () => {
   const res = await api("/api/transcribe", { method: "POST", body: formFor("konsultasi") });
-  S.segments = res.segments; S.roles = res.roles || {};
+  S.segments = res.segments; S.roles = {}; S.rolesConfirmed = false; S.calls.push(...res.panggilan_ai);
   renderTranscript(res);
 }));
 
 function renderTranscript(res) {
   const out = $("#transcript-out"); out.replaceChildren();
   const roleBox = h("div", { class: "grid4" });
-  for (const sp of res.speakers) {
-    const sel = h("select", {}, ["dokter", "pasien", "pendamping", "perawat", "lainnya"].map((r) => h("option", { value: r }, r)));
-    sel.value = S.roles[sp] || "lainnya";
-    sel.addEventListener("change", () => { S.roles[sp] = sel.value; list(); });
-    roleBox.append(h("label", {}, `Pembicara ${sp}`, sel));
-  }
+  const state = h("div", { class: "check-item peringatan", role: "status" });
+  const make = h("button", { class: "primary", onclick: (e) => busy(e.target, "Menyusun draf SOAP…", makeSoap) }, "Buat draf SOAP →");
   const lines = h("div", { class: "transcript" });
-  const list = () => lines.replaceChildren(...S.segments.map((s) => h("div", { class: "seg " + (S.roles[s.speaker] || "") },
-    h("div", { class: "who" }, `${S.roles[s.speaker] || s.speaker} · ${mmss(s.start)}`), s.text)));
-  list();
-  out.append(h("h3", {}, `Transkrip (sumber: ${res.source})`),
-    h("p", { class: "hint" }, "Periksa peran tiap pembicara (ditebak otomatis), lalu buat draf."), roleBox, lines,
-    h("p", {}, h("button", { class: "primary", onclick: (e) => busy(e.target, "Menyusun draf SOAP…", makeSoap) }, "Buat draf SOAP →")));
+  const selects = {};
+  const refresh = () => {
+    lines.replaceChildren(...S.segments.map((s) => h("div", { class: "seg " + (S.roles[s.speaker] || "") },
+      h("div", { class: "who" }, `${roleName(s.speaker)} · ${mmss(s.start_ms)}`), s.text)));
+    state.className = "check-item " + (S.rolesConfirmed ? "ok" : "peringatan");
+    state.textContent = S.rolesConfirmed ? "✓ Peran pembicara sudah dikonfirmasi." : "Peran pembicara belum dikonfirmasi. Periksa pilihan di atas, lalu tekan Konfirmasi peran.";
+    make.disabled = !S.rolesConfirmed;
+  };
+  for (const sp of res.speakers) {
+    const saran = res.usulan_peran[sp] || UNKNOWN;
+    const sel = h("select", {}, ["dokter", "pasien", "pendamping", "perawat", "lainnya", UNKNOWN].map((r) => h("option", { value: r }, r === UNKNOWN ? "tidak diketahui" : r)));
+    sel.value = saran; selects[sp] = sel;
+    sel.addEventListener("change", () => { S.rolesConfirmed = false; S.roles = {}; refresh(); });
+    roleBox.append(h("label", {}, `Pembicara ${sp}` + (saran === UNKNOWN ? "" : ` (usulan AI: ${saran})`), sel));
+  }
+  const confirm = h("button", { onclick: () => {
+    const roles = Object.fromEntries(Object.entries(selects).map(([sp, sel]) => [sp, sel.value]));
+    if (!Object.values(roles).includes("dokter")) return toast("Tandai pembicara yang menjadi dokter.", true);
+    S.roles = roles; S.rolesConfirmed = true; refresh();
+  } }, "Konfirmasi peran");
+  refresh();
+  out.append(h("h3", {}, `Transkrip (sumber: ${res.source})`), roleBox, h("p", {}, confirm), state, lines, h("p", {}, make));
 }
 
 async function makeSoap() {
   const res = await api("/api/soap", { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ segments: S.segments, roles: S.roles, triase: S.triase, identity: identity() }) });
+    body: JSON.stringify({ segments: S.segments, roles: S.roles, peran_dikonfirmasi: S.rolesConfirmed, triase: S.triase, identity: identity() }) });
+  S.calls.push(...res.panggilan_ai);
   Object.assign(S, { soap: res.soap, mapping: res.mapping, checks: res.checks, sentToLLM: res.sent_to_llm,
     segmentsDeid: res.segments_deid, edited: new Set(), log: [], approved: false, tab: "soap" });
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tab === "soap"));
@@ -226,11 +246,12 @@ const SPEC = {
     ["durasi", "Durasi"], ["jumlah", "Jumlah"], ["instruksi", "Instruksi"]],
   order: [["pemeriksaan", "Pemeriksaan"], ["alasan", "Alasan"]],
 };
+const MANUAL = () => ({ source_type: "MANUAL", source_id: "", bukti: "", bukti_valid: null, waktu: "" });
 const BLANK = {
-  isian: () => ({ label: "", nilai: "", bukti: "", waktu: "", perlu_konfirmasi: false }),
-  diag: () => ({ nama: "", jenis: "kerja", diucapkan_dokter: true, icd10_kode: "", icd10_nama: "", bukti: "", waktu: "", perlu_konfirmasi: false }),
-  rx: () => ({ nama_obat: "", kekuatan: "", dosis: "", frekuensi: "", rute: "", durasi: "", jumlah: "", instruksi: "", bukti: "", waktu: "", perlu_konfirmasi: false }),
-  order: () => ({ pemeriksaan: "", alasan: "", bukti: "", waktu: "", perlu_konfirmasi: false }),
+  isian: () => ({ label: "", nilai: "", ...MANUAL(), perlu_konfirmasi: false }),
+  diag: () => ({ nama: "", jenis: "kerja", diucapkan_dokter: true, icd10_kode: "", icd10_nama: "", ...MANUAL(), perlu_konfirmasi: false }),
+  rx: () => ({ nama_obat: "", kekuatan: "", dosis: "", frekuensi: "", rute: "", durasi: "", jumlah: "", instruksi: "", ...MANUAL(), perlu_konfirmasi: false }),
+  order: () => ({ pemeriksaan: "", alasan: "", ...MANUAL(), perlu_konfirmasi: false }),
 };
 const LAYOUT = {
   soap: [
@@ -258,26 +279,21 @@ function countFields() {
   walk(S.soap); return { ai, flagged };
 }
 
-function evidenceIndex(bukti, waktu) {
-  const segs = S.segmentsDeid.length ? S.segmentsDeid : S.segments;
-  const nb = norm(bukti);
-  if (nb) { const i = segs.findIndex((s) => norm(s.text).includes(nb)); if (i >= 0) return i; }
-  if (waktu) return segs.findIndex((s) => mmss(s.start) === waktu);
-  return -1;
-}
+// Letak bukti ditentukan server (source_id), bukan dicari ulang di browser.
+const evidenceIndex = (item) => (item.bukti_valid ? S.segmentsDeid.findIndex((s) => s.id === item.source_id) : -1);
 
 function renderTranscriptPane() {
-  const segs = S.segmentsDeid.length ? S.segmentsDeid : S.segments;
+  const segs = S.segmentsDeid;
   const used = new Set();
   const collect = (o) => { if (Array.isArray(o)) return o.forEach(collect);
-    if (o && typeof o === "object") { if (o.bukti) used.add(evidenceIndex(o.bukti, o.waktu)); Object.values(o).forEach(collect); } };
+    if (o && typeof o === "object") { if (o.bukti) used.add(evidenceIndex(o)); Object.values(o).forEach(collect); } };
   collect(S.soap);
   $("#rv-transcript").replaceChildren(...segs.map((s, i) => h("div", { class: `seg ${S.roles[s.speaker] || ""} ${used.has(i) ? "evidence" : ""}`, id: "seg-" + i },
-    h("div", { class: "who" }, `${S.roles[s.speaker] || s.speaker} · ${mmss(s.start)}`), s.text)));
+    h("div", { class: "who" }, `${roleName(s.speaker)} · ${mmss(s.start_ms)}`), s.text)));
 }
 
 function flashEvidence(item) {
-  const i = evidenceIndex(item.bukti, item.waktu); const el = document.getElementById("seg-" + i);
+  const i = evidenceIndex(item); const el = document.getElementById("seg-" + i);
   if (!el) return toast("Kutipan tidak ditemukan di transkrip — periksa manual.", true);
   el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800);
 }
@@ -295,7 +311,8 @@ function fieldCard(path, item, type, onDelete) {
     const from = item.perlu_konfirmasi; item.perlu_konfirmasi = !conf.checked;
     markEdited(path, "perlu_konfirmasi", from, item.perlu_konfirmasi); renderForm(); updateSummary();
   });
-  const src = S.edited.has(path) ? "✎ diubah dokter" : (item.bukti || item.waktu ? `diisi AI · ${item.waktu || ""}` : "diisi AI");
+  const asal = item.source_type === "MANUAL" ? "isian manual" : item.source_type === "TRIAGE" ? "diisi AI · dari triase" : "diisi AI" + (item.waktu ? " · " + item.waktu : "");
+  const src = asal + (S.edited.has(path) && item.source_type !== "MANUAL" ? " · ✎ diubah dokter" : "");
   card.append(h("div", { class: "meta" }, h("span", {}, src),
     h("span", {}, item.perlu_konfirmasi ? h("span", { class: "flag" }, "⚠ perlu konfirmasi  ") : "",
       h("label", { class: "check" }, conf, "sudah dicek"),
@@ -309,13 +326,18 @@ function fieldCard(path, item, type, onDelete) {
     inp.addEventListener("change", () => {
       const from = item[k]; item[k] = inp.value || (type === "isian" ? "" : null);
       if (type === "diag" && k === "nama") item.diucapkan_dokter = true;   // diagnosis yang diketik dokter = keputusan dokter
-      markEdited(path, k, from, item[k]); card.classList.add("edited"); card.querySelector(".meta span").textContent = "✎ diubah dokter";
+      markEdited(path, k, from, item[k]); card.classList.add("edited"); card.querySelector(".meta span").textContent = item.source_type === "MANUAL" ? asal : `${asal} · ✎ diubah dokter`;
       updateSummary(); scheduleCheck();
     });
     row.append(h("label", {}, label, inp));
   }
   card.append(row);
   if (item.bukti) card.append(h("div", { class: "bukti", title: "Klik untuk melihat di transkrip", onclick: () => flashEvidence(item) }, `bukti: “${item.bukti}” ${item.waktu ? "· " + item.waktu : ""}`));
+  if (item.bukti_valid === false) card.append(h("div", { class: "check-item bahaya" }, "⛔ Bukti tidak ditemukan. Hapus isian ini, atau ",
+    h("button", { class: "small", onclick: () => {
+      const from = item.source_type; Object.assign(item, MANUAL(), { perlu_konfirmasi: false });
+      markEdited(path, "source_type", from, "MANUAL"); renderForm(); updateSummary(); scheduleCheck();
+    } }, "tandai sebagai isian manual")));
   return card;
 }
 
@@ -348,7 +370,7 @@ function renderForm() {
 
 function renderChecks(box) {
   box.append(h("p", { class: "hint" }, "Tahap 5 — cek otomatis oleh sistem (aturan program, bukan AI). Diperbarui setiap kali isian diubah."));
-  if (!S.checks.length) box.append(h("div", { class: "check-item ok" }, "✓ Tidak ada temuan: format dosis wajar, kode ICD-10 dikenali, tidak ada konflik alergi."));
+  if (!S.checks.length) box.append(h("div", { class: "check-item ok" }, "✓ Tidak ada temuan: bukti ditemukan, format dosis wajar, kode ICD-10 dikenali, tidak ada konflik alergi."));
   S.checks.forEach((c) => box.append(h("div", { class: "check-item " + c.tingkat }, `${c.tingkat === "bahaya" ? "⛔" : c.tingkat === "peringatan" ? "⚠" : "ℹ"} ${c.pesan}`)));
   const unclear = S.soap.bagian_tidak_jelas || [];
   if (unclear.length) { box.append(h("h4", {}, "Bagian yang ditandai AI tidak jelas")); unclear.forEach((u) => box.append(h("div", { class: "check-item peringatan" }, u))); }
@@ -358,7 +380,7 @@ let checkTimer = null;
 function scheduleCheck() {
   clearTimeout(checkTimer);
   checkTimer = setTimeout(async () => {
-    try { S.checks = (await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ soap: S.soap, triase: S.triase }) })).checks; updateSummary(); if (S.tab === "cek") renderForm(); } catch (e) { /* abaikan */ }
+    try { S.checks = (await api("/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ soap: S.soap, triase: S.triase, segments: S.segmentsDeid }) })).checks; updateSummary(); if (S.tab === "cek") renderForm(); } catch (e) { /* abaikan */ }
   }, 600);
 }
 
@@ -369,9 +391,10 @@ function updateSummary() {
   $("#cek-count").textContent = S.checks.length ? `(${S.checks.length})` : "";
   $("#rv-summary").textContent = `${ai} kolom diisi AI · ${S.edited.size} diubah dokter · ${flagged} masih perlu konfirmasi · ` +
     `${danger} temuan bahaya · Identitas pasien disamarkan selama pemrosesan.`;
-  const ready = !S.approved && flagged === 0 && $("#dokter").value.trim() && $("#setuju").checked;
+  const blocked = S.checks.some((c) => c.memblokir);
+  const ready = !S.approved && flagged === 0 && !blocked && $("#dokter").value.trim() && $("#setuju").checked;
   $("#btn-approve").disabled = !ready;
-  $("#btn-approve").title = flagged ? "Semua isian bertanda ⚠ harus dicek dulu" : "";
+  $("#btn-approve").title = blocked ? "Isian tanpa bukti harus diselesaikan dulu" : flagged ? "Semua isian bertanda ⚠ harus dicek dulu" : "";
 }
 $("#dokter").addEventListener("input", updateSummary);
 $("#setuju").addEventListener("change", updateSummary);
@@ -395,7 +418,7 @@ $("#btn-approve").addEventListener("click", (e) => {
   busy(e.target, "Menyimpan…", async () => {
     const res = await api("/api/approve", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ soap: S.soap, mapping: S.mapping, identity: identity(), triase: S.triase, segments: S.segments,
-        dokter: $("#dokter").value, disetujui: $("#setuju").checked, riwayat_perubahan: S.log }) });
+        dokter: $("#dokter").value, disetujui: $("#setuju").checked, riwayat_perubahan: S.log, panggilan_ai: S.calls }) });
     S.approved = true; updateSummary();
     const st = $("#rv-status"); st.textContent = "disetujui · tersimpan"; st.className = "badge ok";
     $("#approve-msg").replaceChildren(h("div", { class: "check-item ok" }, `✓ Disetujui dan disimpan ke rekam_medis/${res.file}`));
