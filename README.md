@@ -92,6 +92,7 @@ medasst/
   validators.py  cek otomatis tahap 5
   export.py      Markdown
   vocab.py       kosakata medis
+  auth/          login, sesi, dan password (/api/v1/auth, halaman /masuk)
   db/            PostgreSQL: tabel, migrasi, isolasi tenant, cadangan (belum dipakai alur prototipe)
   static/        halaman web (HTML/CSS/JS tanpa framework)
 tests/           uji otomatis

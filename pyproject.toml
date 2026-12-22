@@ -6,8 +6,11 @@ target-version = "py311"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.File", "fastapi.Form"]
+extend-immutable-calls = ["fastapi.File", "fastapi.Form", "medasst.api.core.permission"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"medasst/db/migrations/versions/*" = ["E501"]   # ditulis Alembic

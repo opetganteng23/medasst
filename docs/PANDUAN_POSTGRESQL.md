@@ -3,7 +3,7 @@
 PostgreSQL adalah program yang menyimpan data Medasst: organisasi, RS, poli, pengguna, dan nanti pasien. Panduan ini
 untuk komputer sendiri dan data contoh. **Jangan memasukkan data pasien asli.**
 
-Aplikasi Medasst saat ini masih berjalan tanpa database, jadi langkah di bawah boleh dikerjakan kapan saja.
+Halaman prototipe lama tetap berjalan tanpa database. Halaman masuk (login) membutuhkannya.
 
 ## 1. Memasang (sekali saja)
 
@@ -24,6 +24,20 @@ pgAdmin, yaitu aplikasi untuk melihat isi database, ikut terpasang.
 
 Skrip ini membuat database, tabel, dan satu RS contoh. Pengaturannya disimpan di `.env`. Setelah `git pull` yang
 membawa perubahan database, jalankan lagi. Data yang ada tidak hilang.
+
+Lalu buat akun admin pertama:
+
+1. Klik dua kali `buat-admin.bat`. Isi email, nama, dan password baru minimal 12 karakter.
+2. Jalankan `run.bat`, lalu buka <http://127.0.0.1:8000/masuk>.
+
+Untuk mencoba-coba, klik dua kali `isi-simulasi.bat`. Isinya satu RS contoh, dua poli, dan satu akun untuk setiap
+role. Email dan password-nya tampil di jendela itu.
+
+Lupa password? Selama pengiriman email belum diatur, buat tautannya dari Command Prompt di folder `medasst`:
+
+```
+.venv\Scripts\python -m medasst.auth.cli tautan-reset
+```
 
 ## 3. Menjalankan
 
@@ -49,13 +63,17 @@ semua RS. Aplikasi memakai pengguna lain yang hanya bisa melihat data RS yang se
 | `units` | Poli |
 | `users` | Pengguna |
 | `user_roles` | Peran pengguna, misalnya dokter di Poli Umum |
+| `sessions` | Perangkat yang pernah masuk. Tokennya disimpan sebagai hash |
 
 ## 5. Mencadangkan
 
 Klik dua kali `cadangkan-database.bat`. Hasilnya berkas `.dump` di folder `cadangan`. Salin ke tempat lain, misalnya hard
 disk eksternal, karena cadangan di komputer yang sama ikut hilang bila komputernya rusak.
 
-Berkas ini tidak terenkripsi dan memuat seluruh data. Jangan dikirim lewat chat atau diunggah ke GitHub.
+Simpan juga nilai `DATA_KEY` dari `.env` di tempat aman yang terpisah, misalnya pengelola password. NIK, telepon, dan
+alamat pasien terkunci dengan nilai ini. Bila hilang, isinya tidak bisa dibuka lagi walaupun cadangannya ada.
+
+Berkas `.dump` masih memuat nama dan data lain yang bisa dibaca. Jangan dikirim lewat chat atau diunggah ke GitHub.
 
 ## 6. Memulihkan cadangan
 

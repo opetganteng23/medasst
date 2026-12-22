@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk · Medasst</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/masuk.css">
+</head>
+<body>
+<main class="masuk">
+  <h1>Medasst</h1>
+  <p id="pesan" class="pesan" role="status" aria-live="polite" hidden></p>
+
+  <form class="card" id="f-masuk" hidden>
+    <h2>Masuk</h2>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Masuk</button>
+    <button type="button" class="tautan" data-buka="f-lupa">Lupa password?</button>
+  </form>
+
+  <form class="card" id="f-lupa" hidden>
+    <h2>Lupa password</h2>
+    <p class="hint">Kami kirim tautan untuk membuat password baru.</p>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <button class="primary">Kirim tautan</button>
+    <button type="button" class="tautan" data-buka="f-masuk">Kembali ke halaman masuk</button>
+  </form>
+
+  <form class="card" id="f-baru" hidden>
+    <h2>Buat password baru</h2>
+    <p class="hint">Minimal 12 karakter. Beberapa kata yang mudah kamu ingat sudah cukup kuat.</p>
+    <label>Password baru <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+    <label>Ulangi password baru <input name="ulang" type="password" autocomplete="new-password" required></label>
+    <button class="primary">Simpan password</button>
+  </form>
+
+  <section id="akun" hidden>
+    <div class="card">
+      <h2 id="nama"></h2>
+      <p class="hint" id="organisasi"></p>
+      <a class="tautan" href="/">Buka Medasst</a>
+      <button type="button" id="keluar">Keluar</button>
+    </div>
+    <div class="card">
+      <h2>Perangkat yang sedang masuk</h2>
+      <ul id="sesi"></ul>
+    </div>
+    <form class="card" id="f-ganti">
+      <h2>Ganti password</h2>
+      <p class="hint">Perangkat lain akan otomatis keluar.</p>
+      <label>Password sekarang <input name="lama" type="password" autocomplete="current-password" required></label>
+      <label>Password baru <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Ulangi password baru <input name="ulang" type="password" autocomplete="new-password" required></label>
+      <button class="primary">Ganti password</button>
+    </form>
+  </section>
+</main>
+<script src="/static/masuk.js"></script>
+</body>
+</html>
