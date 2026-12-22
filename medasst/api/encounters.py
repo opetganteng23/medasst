@@ -14,12 +14,14 @@ from .. import features
 from ..auth.service import Principal
 from ..db.models import (
     ENCOUNTER_STATUS,
+    AiJob,
     Consent,
     Encounter,
     EncounterEvent,
     Facility,
     Note,
     Patient,
+    Recording,
     Triage,
     Unit,
     User,
@@ -33,6 +35,8 @@ router = APIRouter(prefix="/encounters", tags=["encounters"])
 Reason = Annotated[str, Field(min_length=5, max_length=500)]
 Text300 = Annotated[str, Field(min_length=1, max_length=300)]
 SELESAI = {"SELESAI", "BATAL"}
+REKAMAN = {"triage": "triage.write", "consultation": "note.write"}      # tujuan rekaman -> izin
+JOB_SELESAI = ("READY_FOR_REVIEW", "FAILED", "CANCELLED", "EXPIRED")
 
 # Perpindahan yang boleh diminta langsung: (dari, ke) -> (role, wajib alasan). TRIASE ke MENUNGGU_DOKTER tanpa alasan
 # hanya lewat konfirmasi triase, dan SELESAI hanya lewat persetujuan catatan.
@@ -145,7 +149,24 @@ def move(s: Session, p: Principal, e: Encounter, ke: str, reason: str | None = N
     e.status = ke
     if ke in SELESAI:
         e.closed_at = func.now()
+    if ke == "BATAL":
+        cancel_jobs(s, e.id, "ENCOUNTER_CANCELLED")
     s.flush()
+
+
+def cancel_jobs(s: Session, encounter_id: UUID, code: str) -> None:
+    """Hentikan AI, mis. saat persetujuan dicabut. Worker yang sedang bekerja membuang hasilnya."""
+    for j in s.scalars(select(AiJob).where(AiJob.encounter_id == encounter_id, AiJob.status.not_in(JOB_SELESAI))
+                       .with_for_update()):
+        j.status, j.error_code, j.next_at, j.lease, j.finished_at = "CANCELLED", code, None, None, func.now()
+        j.retryable = False
+
+
+def _latest_job(s: Session, encounter_id: UUID, purposes: tuple[str, ...] = tuple(REKAMAN)) -> AiJob | None:
+    """Pekerjaan terbaru. Yang dibatalkan tidak dihitung, supaya pengguna bisa merekam ulang."""
+    return s.scalar(select(AiJob).join(Recording, Recording.id == AiJob.recording_id).where(
+        AiJob.encounter_id == encounter_id, AiJob.status != "CANCELLED", Recording.purpose.in_(purposes))
+        .order_by(AiJob.created_at.desc()).limit(1))
 
 
 def triage_view(s: Session, t: Triage | None) -> dict | None:
@@ -156,12 +177,12 @@ def triage_view(s: Session, t: Triage | None) -> dict | None:
 
 
 def _summary(s: Session, e: Encounter) -> dict:
-    dokter, izin = s.get(User, e.doctor_id), active_consent(s, e.id)
+    dokter, izin, job = s.get(User, e.doctor_id), active_consent(s, e.id), _latest_job(s, e.id)
     return {"id": e.id, "queue_no": f"{e.queue_no:03d}", "status": e.status, "registered_at": e.created_at,
             "patient": summary(s.get(Patient, e.patient_id)),
             "unit": {"id": e.unit_id, "name": s.get(Unit, e.unit_id).name},
             "doctor": {"id": dokter.id, "full_name": dokter.full_name}, "payer": e.payer,
-            "consent": izin and izin.status, "ai_status": None}
+            "consent": izin and izin.status, "ai_status": job and job.status}
 
 
 def view(s: Session, p: Principal, e: Encounter) -> dict:
@@ -176,6 +197,10 @@ def view(s: Session, p: Principal, e: Encounter) -> dict:
             for c in s.scalars(select(Consent).where(Consent.encounter_id == e.id).order_by(Consent.created_at))]
     if p.can("triage.read", e.facility_id, e.unit_id):
         out["triage"] = triage_view(s, s.scalar(select(Triage).where(Triage.encounter_id == e.id)))
+    # Perawat melihat pekerjaan triase, dokter melihat pekerjaan konsultasi.
+    boleh = tuple(k for k, izin in REKAMAN.items() if p.can(izin, e.facility_id, e.unit_id))
+    if job := _latest_job(s, e.id, boleh):
+        out["job_id"], out["recording_id"] = job.id, job.recording_id
     if p.can("note.read", e.facility_id, e.unit_id):
         q = select(Note.id).where(Note.encounter_id == e.id, Note.status != "VOIDED")
         if not p.can("note.write", e.facility_id, e.unit_id):
@@ -304,6 +329,7 @@ def _add_consent(s: Session, p: Principal, e: Encounter, body: ConsentIn) -> Non
         if not lama or lama.status != "granted":
             raise ApiError(409, "NO_ACTIVE_CONSENT", "Tidak ada persetujuan yang bisa dicabut.")
         teks, versi = lama.text, lama.text_version
+        cancel_jobs(s, e.id, "CONSENT_WITHDRAWN")
     elif body.text_version != versi:
         raise ApiError(409, "CONSENT_TEXT_CHANGED", "Teks persetujuan sudah berubah. Bacakan versi yang baru.",
                        fields={"consent_version": versi})

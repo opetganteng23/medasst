@@ -13,6 +13,14 @@ const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${S
 interface RecorderProps { encounterId: string; purpose: Recording["purpose"]; onDone: (jobId: string) => void }
 export const Recorder = (p: RecorderProps) => (DEMO ? <DemoRecorder {...p} /> : <LiveRecorder {...p} />);
 
+/** DEMO_MODE di server mengabaikan suara asli dan mengeluarkan percakapan contoh. Ini harus selalu terlihat. */
+export function AiStatus() {
+  const q = useQuery({ queryKey: ["ai-status"], enabled: !DEMO, staleTime: 60_000, queryFn: async () => (await fetch("/api/status")).json() as Promise<{ demo: boolean; stt_ready: boolean; llm_ready: boolean }> });
+  if (q.data?.demo) return <Notice tone="ai"><b>Server ini memakai hasil contoh.</b> Suara Anda tidak diproses. Transkrip dan draf yang muncul bukan dari pasien ini.</Notice>;
+  if (q.data && !(q.data.stt_ready && q.data.llm_ready)) return <Notice tone="bad">Kunci layanan suara atau AI belum dipasang di server, jadi rekaman tidak bisa diproses. Gunakan isian manual.</Notice>;
+  return null;
+}
+
 const CHUNK_MS = 5000, QUIET_S = 12, LIMIT_S = 60 * 60;
 
 /** Perekam sungguhan. Suara dikirim bertahap selama merekam dan juga disimpan di perangkat sampai server memastikan semuanya utuh. */
@@ -135,13 +143,12 @@ export const useJob = (id: string | null) => useQuery({
 });
 
 export const STOPPED: JobStatus[] = ["FAILED", "CANCELLED", "EXPIRED"];
-/** Pekerjaan yang berhenti: diulang dari rekaman yang sama, atau dibatalkan supaya bisa merekam ulang. */
+/** Pekerjaan yang berhenti: diulang dari rekaman yang sama, atau ditinggalkan supaya bisa merekam ulang. */
 export function JobFailed({ job, onReset }: { job: Job; onReset: () => void }) {
   const retry = useAction(() => api.post<Job>(`/ai/jobs/${job.id}/retry`));
-  const cancel = useAction(() => api.post<Job>(`/ai/jobs/${job.id}/cancel`), onReset);
   return (<Notice tone="bad" action={<span className="flex flex-wrap gap-2">
     {job.retryable && <Button disabled={retry.isPending} onClick={() => retry.mutate(undefined)}>Proses lagi</Button>}
-    <Button disabled={cancel.isPending} onClick={() => cancel.mutate(undefined)}>Rekam ulang</Button></span>}>
+    <Button onClick={onReset}>Rekam ulang</Button></span>}>
     Rekaman gagal diproses. Anda tetap bisa memakai isian manual.</Notice>);
 }
 

@@ -83,6 +83,8 @@ export class Upload {
         this.sent.add(n);
         this.onState({ offline: false, left: left - 1 });
       } catch (e) {
+        // Server sudah menerima seluruh rekaman, tetapi jawabannya dulu tidak sampai ke sini.
+        if (e instanceof ApiError && e.code === "UPLOAD_CLOSED") { this.chunks.forEach((_, i) => this.sent.add(i)); continue; }
         if (!temporary(e)) throw e;
         this.onState({ offline: true, left });
         await new Promise((ok) => setTimeout(ok, RETRY_MS));

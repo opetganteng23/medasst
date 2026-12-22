@@ -14,7 +14,18 @@ from sqlalchemy.orm import Session
 from .. import evidence, features, safety, soap
 from ..auth import service
 from ..auth.service import Principal
-from ..db.models import Encounter, FindingResolution, Note, NoteRevision, Patient, Triage, Unit, User
+from ..db.models import (
+    Encounter,
+    FindingResolution,
+    Note,
+    NoteRevision,
+    Patient,
+    Recording,
+    Transcript,
+    Triage,
+    Unit,
+    User,
+)
 from ..export import to_text
 from ..validators import _icd10_list
 from .core import SignedIn, audit, idempotent, items, permission, tx
@@ -76,15 +87,23 @@ def confirmed_triage(s: Session, encounter_id: UUID) -> dict | None:
     return t.data if t else None
 
 
-def transcript_segments(s: Session, encounter_id: UUID) -> list[dict]:
-    return []
+def transcript_segments(s: Session, n: Note) -> list[dict]:
+    """Transkrip asli. Setelah masa simpannya habis, kutipan yang sudah terbukti pada draf AI menjadi gantinya, jadi
+    koreksi catatan lama tetap bisa diperiksa."""
+    out = [seg for t in s.scalars(select(Transcript).join(Recording, Recording.id == Transcript.recording_id).where(
+        Recording.encounter_id == n.encounter_id, Recording.purpose == "consultation")
+        .order_by(Transcript.created_at.desc())) for seg in t.segments]
+    if not out and n.ai_soap:
+        out = [{"id": i["source_id"], "text": i["bukti"], "start_ms": i["start_ms"], "end_ms": i["end_ms"]}
+               for _, i in evidence.iter_items(n.ai_soap) if i["bukti_valid"] and i["bukti"]]
+    return out
 
 
 def findings(s: Session, n: Note, isi: dict) -> list[dict]:
     """Jalankan semua aturan terhadap `isi` dan pasangkan dengan alasan yang sudah ditulis dokter."""
     e = s.get(Encounter, n.encounter_id)
     pasien, triase = s.get(Patient, e.patient_id), confirmed_triage(s, e.id)
-    evidence.attach(isi, transcript_segments(s, e.id), soap.from_triage(triase) if triase else None)
+    evidence.attach(isi, transcript_segments(s, n), soap.from_triage(triase) if triase else None)
     hasil = safety.evaluate(n.id, isi, safety.Context(
         sex=pasien.sex, allergy_status=pasien.allergy_status,
         allergies=[a.substance for a in active_allergies(s, pasien.id)],
@@ -198,7 +217,7 @@ def update(note_id: UUID, body: NotePatch, p: Principal = permission("note.write
         s.flush()
         save_revision(s, n, p.user_id)
         _audit(s, p, e, n, "note.edit")
-        if n.origin == "AI":
+        if n.origin == "AI" or soap.uses_ai(n.soap):
             features.record(s, s.get(Unit, e.unit_id), "scribe.soap", "reviewed", n.id, p=p)
         return view(s, n)
 
@@ -263,7 +282,7 @@ def approve(note_id: UUID, body: ApproveIn, p: Principal = permission("note.appr
         unit = s.get(Unit, e.unit_id)
         for f in hasil:
             features.record(s, unit, "core.safety", "shown", uuid5(n.id, str(f["id"])), p=p)
-        if n.origin == "AI":
+        if n.origin == "AI" or soap.uses_ai(n.soap):
             for tahap in ("reviewed", "approved"):
                 features.record(s, unit, "scribe.soap", tahap, n.id, p=p)
         if e.status in ("KONSULTASI", "MENUNGGU_REVIEW"):
@@ -334,7 +353,7 @@ def copied(note_id: UUID, p: Principal = permission("note.approve")) -> None:
         _approved(n)
         n.copied_at = func.now()
         _audit(s, p, e, n, "note.copy")
-        if n.origin == "AI":
+        if n.origin == "AI" or soap.uses_ai(n.soap):
             features.record(s, s.get(Unit, e.unit_id), "scribe.soap", "copied", n.id, p=p)
 
 

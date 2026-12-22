@@ -4,6 +4,7 @@ Butuh PostgreSQL dan TEST_PG_PASSWORD, sama seperti pytest. Database lama dengan
 """
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import psycopg
@@ -19,7 +20,8 @@ with psycopg.connect(host=host, port=port, user="postgres", password=sandi, dbna
     c.execute(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)")
 env = siapkan(host, port, sandi, DB)
 # Pengaturan dibaca saat medasst.config dimuat, jadi server dijalankan sebagai proses baru di akhir berkas ini.
-os.environ |= env | {"DATA_KEY": new_key(), "SMTP_HOST": "", "PUBLIC_URL": "http://127.0.0.1:8010"}
+os.environ |= env | {"DATA_KEY": new_key(), "SMTP_HOST": "", "DEMO_MODE": "true",
+                            "AUDIO_DIR": tempfile.mkdtemp(prefix="medasst-e2e-"), "PUBLIC_URL": "http://127.0.0.1:8010"}
 
 from medasst.db.simulasi import isi  # noqa: E402
 

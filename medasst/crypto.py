@@ -41,5 +41,15 @@ def decrypt(value: str | None, org: UUID, field: str) -> str | None:
     return AESGCM(_key("enc")).decrypt(data[:12], data[12:], f"{org}:{field}".encode()).decode()
 
 
+def encrypt_bytes(data: bytes, context: str) -> bytes:
+    """Untuk berkas rekaman. `context` harus sama persis saat dibuka, jadi berkas tidak bisa ditukar tempatnya."""
+    nonce = secrets.token_bytes(12)
+    return nonce + AESGCM(_key("audio")).encrypt(nonce, data, context.encode())
+
+
+def decrypt_bytes(data: bytes, context: str) -> bytes:
+    return AESGCM(_key("audio")).decrypt(data[:12], data[12:], context.encode())
+
+
 def blind_index(value: str, org: UUID, field: str) -> str:
     return hmac.new(_key("index"), f"{org}:{field}:{value}".encode(), hashlib.sha256).hexdigest()

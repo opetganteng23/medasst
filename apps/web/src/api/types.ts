@@ -134,6 +134,7 @@ export interface Note {
   id: string; encounter_id: string; status: NoteStatus; version: number; origin: "AI" | "MANUAL";
   soap: Soap; findings: Finding[];
   approved_by: string | null; approved_at: string | null; void_reason: string | null;
+  ai_suggestion?: Soap | null;       // draf AI yang selesai setelah dokter menulis sendiri
   simrs_outdated: boolean;           // versi sebelum koreksi sudah disalin, versi ini belum
   copied_at: string | null;          // terakhir disalin untuk SIMRS
   amend_reason: string | null; previous_id: string | null; next_id: string | null;

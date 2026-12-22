@@ -4,11 +4,12 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 
 from pydantic import ValidationError
 
 from . import evidence
-from .safety import VITALS
+from .safety import VITALS, out_of_range, read_vital
 from .schemas import SOAPNote
 
 MAX_CHARS = 200_000
@@ -115,3 +116,34 @@ def changed_ratio(ai: dict | None, final: dict) -> float | None:
     asli = [(_bagian(p), _inti(i)) for p, i in evidence.iter_items(ai)]
     akhir = {(_bagian(p), _inti(i)) for p, i in evidence.iter_items(final)}
     return sum(a not in akhir for a in asli) / len(asli) if asli else None
+
+
+def uses_ai(soap: dict) -> bool:
+    return any(i["source_type"] == "TRANSCRIPT_SEGMENT" for _, i in evidence.iter_items(soap))
+
+
+_TIDAK_ADA = re.compile(r"\b(?:tidak ada|tidak punya|disangkal|negatif|tanpa alergi)\b", re.I)
+
+
+def triage_from_ai(hasil: dict) -> dict:
+    """Usulan isian triase dari suara, dalam bentuk formulir triase. Perawat memeriksa dan menyimpannya sendiri."""
+    vitals, catatan = {}, []
+    for nama in ("tekanan_darah", *_TRIASE.values()):
+        x = hasil.get(nama)
+        if not x:
+            continue
+        angka = read_vital(x["label"], x["nilai"]) or read_vital(nama.replace("_", " "), x["nilai"])
+        if not angka:
+            catatan.append(f"{x['label']}: {x['nilai']} (angkanya tidak terbaca)")
+        for k, v in (angka or {}).items():
+            vitals[k] = {"value": v, "source": "AI", "quote": x["bukti"] or None,
+                         "needs_confirmation": x["perlu_konfirmasi"] or not x["bukti_valid"] or out_of_range(k, v)}
+    keluhan, alergi = hasil.get("keluhan_utama"), hasil.get("alergi") or []
+    ada = [a for a in alergi if not _TIDAK_ADA.search(f"{a['label']} {a['nilai']}")]
+    catatan += [f"{x['label']}: {x['nilai']}" for x in [*hasil["keluhan_lain"], *hasil["catatan_perawat"]]]
+    return {"vitals": vitals,
+            "chief_complaint": keluhan and {
+                "value": keluhan["nilai"], "source": "AI", "quote": keluhan["bukti"] or None,
+                "needs_confirmation": keluhan["perlu_konfirmasi"] or not keluhan["bukti_valid"]},
+            "allergy_status": "present" if ada else "none" if alergi else "unknown",
+            "allergies": [{"substance": a["nilai"], "reaction": ""} for a in ada], "notes": "\n".join(catatan)}

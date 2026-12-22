@@ -75,6 +75,9 @@ def sections(soap: dict) -> list[tuple[str, list[str]]]:
 
     def isian(x):
         return [f"{i['label']}: {i['nilai']}" for i in ([x] if isinstance(x, dict) else x or [])]
+
+    def tanpa_ulang(judul, baris):      # "Alergi: Udang" di bawah judul "Alergi" cukup ditulis "Udang"
+        return [b[len(judul) + 2:] if b.lower().startswith(f"{judul.lower()}: ") else b for b in baris]
     semua = [
         ("Keluhan utama", isian(s["keluhan_utama"])),
         ("Riwayat penyakit sekarang", isian(s["riwayat_penyakit_sekarang"])),
@@ -88,7 +91,7 @@ def sections(soap: dict) -> list[tuple[str, list[str]]]:
                                    for x in p["order_lab_penunjang"]]),
         ("Tindakan", isian(p["tindakan"])), ("Edukasi", isian(p["edukasi"])),
         ("Tindak lanjut", isian(p["tindak_lanjut"])), ("Rujukan", isian(p["rujukan"]))]
-    return [(j, b) for j, b in semua if b]
+    return [(j, tanpa_ulang(j, b)) for j, b in semua if b]
 
 
 def to_text(soap: dict, patient, doctor: str, approved_at: datetime, zone) -> str:

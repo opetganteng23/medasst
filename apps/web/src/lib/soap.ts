@@ -55,6 +55,13 @@ export function setAt(soap: Soap, path: string, value: unknown): Soap {
   return { ...soap, [section]: { ...(soap[section] as object), [field]: value } };
 }
 
+/** Hanya mengisi kelompok yang masih kosong. Tulisan dokter tidak pernah ditimpa. */
+export function fillEmpty(soap: Soap, draft: Soap): Soap {
+  const empty = (v: unknown) => !v || (Array.isArray(v) && !v.length);
+  const next = SOAP_LAYOUT.flatMap((s) => s.groups).reduce((s, g) => (empty(getAt(s, g.path)) ? setAt(s, g.path, getAt(draft, g.path)) : s), soap);
+  return { ...next, bagian_tidak_jelas: [...new Set([...soap.bagian_tidak_jelas, ...draft.bagian_tidak_jelas])], ringkasan_singkat: soap.ringkasan_singkat || draft.ringkasan_singkat };
+}
+
 /** Semua isian beserta lokasinya, misalnya "plan.resep[0]". */
 export function listItems(soap: Soap): { path: string; group: Group; item: AnyItem }[] {
   return SOAP_LAYOUT.flatMap((s) => s.groups).flatMap((group) => {
