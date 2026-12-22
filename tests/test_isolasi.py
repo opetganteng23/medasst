@@ -212,8 +212,10 @@ def test_admin_aplikasi_tidak_melihat_data_klinis(korban):
 
 
 def test_penolakan_tercatat(korban, pg, pg_owner, api):
-    asing = RS(pg, pg_owner, api).masuk("doctor")
+    lain = RS(pg, pg_owner, api)
+    asing = lain.masuk("doctor")
     assert asing.get(f"notes/{korban.id['note_id']}").status_code == 404
+    assert "denied" in {a.result for a in lain.baca(select(AuditLog).where(AuditLog.actor_id == asing.uid))}
     rekan = korban.rs.masuk("registration")
     assert rekan.get(f"notes/{korban.id['note_id']}").status_code == 403
     assert "denied" in {a.result for a in korban.rs.baca(select(AuditLog).where(AuditLog.actor_id == rekan.uid))}
