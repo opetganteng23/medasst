@@ -348,7 +348,8 @@ class Patient(_Fasilitas, Base):
         CheckConstraint(_in("allergy_status", ("unknown", "none", "present")), name="ck_patients_allergy_status"))
     mrn: Mapped[str] = mapped_column(Text)
     full_name: Mapped[str] = mapped_column(Text)
-    name_key: Mapped[str] = mapped_column(Text)         # nama tanpa gelar, tanda baca, dan huruf besar
+    # Nama tanpa gelar, tanda baca, dan huruf besar. Kolasi "C" membuat urutannya sama di Windows dan Linux.
+    name_key: Mapped[str] = mapped_column(Text(collation="C"))
     birth_date: Mapped[date]
     sex: Mapped[str] = mapped_column(Text)
     nik: Mapped[str | None] = mapped_column(Text)       # terenkripsi, begitu juga telepon dan alamat
