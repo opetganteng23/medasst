@@ -3,6 +3,7 @@ import type {
   SecurityAlert, Segment, Sex, Soap, SpeakerRole, Triage, Unit,
 } from "../types";
 import { attachEvidence } from "../../lib/checks";
+import { randomKey } from "../../lib/id";
 import { emptySoap } from "../../lib/soap";
 import { SCENARIOS, draftFor } from "./scenarios";
 
@@ -44,7 +45,7 @@ export const DEMO_PASSWORD = "demo1234";
 
 export const localDate = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 export const addDays = (n: number, from = new Date()) => localDate(new Date(from.getFullYear(), from.getMonth(), from.getDate() + n));
-export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+export const newId = (prefix: string) => `${prefix}-${randomKey().slice(0, 8)}`;
 
 const RS: Ref = { id: "org-rs", name: "RS Contoh Sehat" };
 const KL: Ref = { id: "org-klinik", name: "Klinik Contoh Medika" };

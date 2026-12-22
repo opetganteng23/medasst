@@ -1,3 +1,4 @@
+import { randomKey } from "../lib/id";
 import { ApiError } from "./errors";
 import type { ApiErrorBody } from "./types";
 
@@ -15,7 +16,7 @@ export async function httpRequest(method: string, url: string, body?: unknown): 
   try {
     res = await fetch(`/api/v1${url}`, {
       method, credentials: "same-origin",
-      headers: { ...(write && { "Content-Type": "application/json", "X-CSRF-Token": csrf }), ...(method === "POST" && { "Idempotency-Key": crypto.randomUUID() }) },
+      headers: { ...(write && { "Content-Type": "application/json", "X-CSRF-Token": csrf }), ...(method === "POST" && { "Idempotency-Key": randomKey() }) },
       body: write ? JSON.stringify(body ?? {}) : undefined,
     });
   } catch {
