@@ -1,6 +1,6 @@
 # Panduan PostgreSQL untuk Windows
 
-PostgreSQL adalah program yang menyimpan data Medasst: organisasi, RS, poli, pengguna, dan nanti pasien. Panduan ini
+PostgreSQL adalah program yang menyimpan data Medasst: organisasi, RS, poli, pengguna, pasien, dan catatan medis. Panduan ini
 untuk komputer sendiri dan data contoh. **Jangan memasukkan data pasien asli.**
 
 Halaman prototipe lama tetap berjalan tanpa database. Halaman masuk (login) membutuhkannya.
@@ -31,7 +31,7 @@ Lalu buat akun admin pertama:
 2. Jalankan `run.bat`, lalu buka <http://127.0.0.1:8000/masuk>.
 
 Untuk mencoba-coba, klik dua kali `isi-simulasi.bat`. Isinya satu RS contoh, dua poli, dan satu akun untuk setiap
-role. Email dan password-nya tampil di jendela itu.
+role. Email dan password-nya tampil di jendela itu. Dashboard pemakaian diisi angka karangan untuk 60 hari terakhir.
 
 Lupa password? Selama pengiriman email belum diatur, buat tautannya dari Command Prompt di folder `medasst`:
 
@@ -63,12 +63,17 @@ semua RS. Aplikasi memakai pengguna lain yang hanya bisa melihat data RS yang se
 | `units` | Poli |
 | `users` | Pengguna |
 | `user_roles` | Peran pengguna, misalnya dokter di Poli Umum |
+| `patients` | Pasien. NIK, telepon, dan alamat tersimpan terenkripsi |
+| `encounters` | Kunjungan |
+| `clinical_notes` | Catatan SOAP |
 | `sessions` | Perangkat yang pernah masuk. Tokennya disimpan sebagai hash |
 
 ## 5. Mencadangkan
 
 Klik dua kali `cadangkan-database.bat`. Hasilnya berkas `.dump` di folder `cadangan`. Salin ke tempat lain, misalnya hard
 disk eksternal, karena cadangan di komputer yang sama ikut hilang bila komputernya rusak.
+
+Berkas suara tidak ikut di dalam `.dump`. Rekaman yang belum dihapus otomatis ada di folder `rekaman`, sudah terenkripsi.
 
 Simpan juga nilai `DATA_KEY` dari `.env` di tempat aman yang terpisah, misalnya pengelola password. NIK, telepon, dan
 alamat pasien terkunci dengan nilai ini. Bila hilang, isinya tidak bisa dibuka lagi walaupun cadangannya ada.

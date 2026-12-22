@@ -5,9 +5,10 @@ dijalankan ulang: akun yang sama mendapat password baru.
 """
 from __future__ import annotations
 
+import random
 import secrets
 import sys
-from datetime import timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from sqlalchemy import Engine, create_engine, func, select
 from sqlalchemy.exc import OperationalError
@@ -16,7 +17,7 @@ from .. import features
 from ..auth import passwords
 from ..auth.cli import ORG_MEDASST, buat_developer
 from ..config import settings
-from .models import Entitlement, Unit, User, UserRole
+from .models import Entitlement, Unit, UsageEvent, User, UserRole
 from .session import TenantContext, set_local, tenant_session
 from .siapkan import FASILITAS_CONTOH, ORG_CONTOH, isi_contoh
 
@@ -33,6 +34,44 @@ AKUN = (
     ("auditor", "Auditor (contoh)", "auditor", None),
 )
 DOMAIN = "simulasi.medasst.id"
+
+
+HARI_RIWAYAT = 60
+
+
+def _riwayat(hari_ini, unit: dict, dokter: dict) -> list[UsageEvent]:
+    """Angka pemakaian karangan untuk 60 hari terakhir, supaya dashboard dan laporan bisa dilihat. Tanpa pasien."""
+    acak = random.Random(7)
+    out = []
+    for mundur in range(HARI_RIWAYAT, 0, -1):
+        hari = hari_ini - timedelta(days=mundur)
+        for poli, rata in ((UMUM, 18), (GIGI, 7)):
+            for i in range(acak.randint(rata - 5, rata + 5) if hari.weekday() < 6 else 0):
+                mulai = datetime.combine(hari, time(1), UTC) + timedelta(minutes=acak.triangular(0, 480, 120))
+
+                def catat(fitur, tahap, menit, kunci=f"simulasi:{hari}:{poli}:{i}", mulai=mulai, poli=poli, **x):
+                    out.append(UsageEvent(
+                        organization_id=ORG_CONTOH, facility_id=FASILITAS_CONTOH, unit_id=unit[poli].id, feature=fitur,
+                        stage=tahap, event_key=f"{kunci}:{fitur}:{tahap}", user_id=dokter[poli], role="doctor",
+                        result="error" if tahap == "failed" else "ok",
+                        created_at=mulai + timedelta(minutes=menit), **x))
+                catat("core.records", "registered", 0)
+                if poli == UMUM and acak.random() < .7:
+                    catat("scribe.soap", "consent", 0)
+                    catat("scribe.soap", "recording", 15)
+                    if acak.random() < .05:
+                        catat("scribe.soap", "failed", 17, error_code=acak.choice(("TIMEOUT", "EMPTY_TRANSCRIPT")))
+                    else:
+                        catat("scribe.soap", "transcript", 16)
+                        catat("scribe.soap", "draft", 17, duration_ms=acak.randint(25_000, 70_000))
+                        catat("scribe.soap", "reviewed", 20)
+                        catat("scribe.soap", "approved", 22, duration_ms=acak.randint(90_000, 420_000),
+                              value=round(acak.uniform(.05, .35), 2))
+                        if acak.random() < .9:
+                            catat("scribe.soap", "copied", 23)
+                if acak.random() < .97:
+                    catat("core.records", "completed", 25)
+    return out
 
 
 def isi(owner: Engine, password: str) -> list[tuple[str, str]]:
@@ -66,6 +105,10 @@ def isi(owner: Engine, password: str) -> list[tuple[str, str]]:
                 s.add(Entitlement(organization_id=ORG_CONTOH, facility_id=FASILITAS_CONTOH, unit_id=unit[UMUM].id,
                                   feature=f, source="PILOT", starts_on=hari, ends_on=hari + timedelta(days=90),
                                   reason="Data simulasi", created_by=user.id))
+        if not s.scalar(select(func.count()).select_from(UsageEvent)
+                        .where(UsageEvent.event_key.startswith("simulasi:"))):
+            id_ = dict(s.execute(select(User.email, User.id)).all())
+            s.add_all(_riwayat(hari, unit, {UMUM: id_[f"dokter@{DOMAIN}"], GIGI: id_[f"dokter.gigi@{DOMAIN}"]}))
     dev = f"developer@{DOMAIN}"
     with tenant_session(TenantContext(ORG_MEDASST), owner) as s:
         ada = s.scalar(select(User).where(User.email == dev))

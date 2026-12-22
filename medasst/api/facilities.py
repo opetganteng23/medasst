@@ -271,7 +271,7 @@ def _delete(s: Session, p: Principal, model, uid: UUID, jenis: str) -> None:
 def _daftar(p: Principal, facility_id: UUID, model, urut) -> dict:
     with tx(p) as s:
         boleh = visible_facilities(p)
-        if boleh is not None and facility_id not in boleh:
+        if not s.get(Facility, facility_id) or (boleh is not None and facility_id not in boleh):
             raise not_found("Fasilitas")
         kolom = [c.key for c in model.__table__.columns
                  if c.key not in ("organization_id", "facility_id", "created_at")]
