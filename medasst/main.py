@@ -21,7 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import evidence, llm, stt, validators
 from .api import errors as api_errors
-from .api import router as api_router
+from .api.routes import router as api_router
 from .auth.routes import router as auth_router
 from .config import ROOT, settings
 from .db.session import get_engine
