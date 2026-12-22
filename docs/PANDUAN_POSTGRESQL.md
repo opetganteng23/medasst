@@ -30,6 +30,9 @@ Lalu buat akun admin pertama:
 1. Klik dua kali `buat-admin.bat`. Isi email, nama, dan password baru minimal 12 karakter.
 2. Jalankan `run.bat`, lalu buka <http://127.0.0.1:8000/masuk>.
 
+Untuk mencoba-coba, klik dua kali `isi-simulasi.bat`. Isinya satu RS contoh, dua poli, dan satu akun untuk setiap
+role. Email dan password-nya tampil di jendela itu.
+
 Lupa password? Selama pengiriman email belum diatur, buat tautannya dari Command Prompt di folder `medasst`:
 
 ```
@@ -67,7 +70,10 @@ semua RS. Aplikasi memakai pengguna lain yang hanya bisa melihat data RS yang se
 Klik dua kali `cadangkan-database.bat`. Hasilnya berkas `.dump` di folder `cadangan`. Salin ke tempat lain, misalnya hard
 disk eksternal, karena cadangan di komputer yang sama ikut hilang bila komputernya rusak.
 
-Berkas ini tidak terenkripsi dan memuat seluruh data. Jangan dikirim lewat chat atau diunggah ke GitHub.
+Simpan juga nilai `DATA_KEY` dari `.env` di tempat aman yang terpisah, misalnya pengelola password. NIK, telepon, dan
+alamat pasien terkunci dengan nilai ini. Bila hilang, isinya tidak bisa dibuka lagi walaupun cadangannya ada.
+
+Berkas `.dump` masih memuat nama dan data lain yang bisa dibaca. Jangan dikirim lewat chat atau diunggah ke GitHub.
 
 ## 6. Memulihkan cadangan
 

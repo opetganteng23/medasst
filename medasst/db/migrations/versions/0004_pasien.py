@@ -25,7 +25,7 @@ def upgrade() -> None:
     op.create_table('patients',
     sa.Column('mrn', sa.Text(), nullable=False),
     sa.Column('full_name', sa.Text(), nullable=False),
-    sa.Column('name_key', sa.Text(), nullable=False),
+    sa.Column('name_key', sa.Text(collation='C'), nullable=False),
     sa.Column('birth_date', sa.Date(), nullable=False),
     sa.Column('sex', sa.Text(), nullable=False),
     sa.Column('nik', sa.Text(), nullable=True),

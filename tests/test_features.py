@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from medasst import features
 from medasst.api.errors import ApiError
 from medasst.auth.cli import buat_developer
+from medasst.db import simulasi
 from medasst.db.models import AuditLog, Entitlement, Unit, UsageEvent
 from medasst.db.session import TenantContext, set_local, tenant_session
 
@@ -137,3 +138,11 @@ def test_buat_developer(pg_owner, api):
     buat_developer(pg_owner, email, "Opet", "kuda biru melompat pagar")
     me = api().post("/api/v1/auth/login", json={"email": email, "password": "kuda biru melompat pagar"}).json()
     assert me["platform_admin"] and me["mfa"] == "enroll" and me["memberships"] == []
+
+
+def test_data_simulasi(pg_owner, api):
+    for sandi in ("ab12-cd34-ef56-7890", "zz12-cd34-ef56-7890"):      # dijalankan ulang mengganti password
+        akun = simulasi.isi(pg_owner, sandi)
+        for email, role in akun:
+            me = api().post("/api/v1/auth/login", json={"email": email, "password": sandi}).json()
+            assert me["platform_admin"] if role == "developer" else me["memberships"][0]["role"] == role
