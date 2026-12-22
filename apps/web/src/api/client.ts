@@ -15,14 +15,14 @@ let csrf = "";
 export const setCsrf = (token: string) => { csrf = token; };
 
 /** Transport ke server sebenarnya. */
-export async function httpRequest(method: string, url: string, body?: unknown): Promise<unknown> {
-  const write = method !== "GET";
+export async function httpRequest(method: string, url: string, body?: unknown | Blob): Promise<unknown> {
+  const write = method !== "GET", bytes = body instanceof Blob;
   let res: Response;
   try {
     res = await fetch(`/api/v1${url}`, {
       method, credentials: "same-origin",
-      headers: { ...(write && { "Content-Type": "application/json", "X-CSRF-Token": csrf }), ...(method === "POST" && { "Idempotency-Key": randomKey() }) },
-      body: write ? JSON.stringify(body ?? {}) : undefined,
+      headers: { ...(write && { "Content-Type": bytes ? "application/octet-stream" : "application/json", "X-CSRF-Token": csrf }), ...(method === "POST" && { "Idempotency-Key": randomKey() }) },
+      body: bytes ? body : write ? JSON.stringify(body ?? {}) : undefined,
     });
   } catch {
     throw new ApiError(0, "OFFLINE", "Server tidak terhubung. Periksa jaringan, lalu coba lagi.");
@@ -44,6 +44,7 @@ export const api = {
   post: <T,>(url: string, body?: unknown) => request<T>("POST", url, body),
   put: <T,>(url: string, body?: unknown) => request<T>("PUT", url, body),
   patch: <T,>(url: string, body?: unknown) => request<T>("PATCH", url, body),
+  putBytes: (url: string, bytes: Blob) => request<unknown>("PUT", url, bytes),
   del: <T,>(url: string) => request<T>("DELETE", url),
   /** Semua halaman daftar. Dibatasi supaya daftar yang sangat panjang tidak membebani browser. */
   all: async <T,>(url: string): Promise<Page<T>> => {

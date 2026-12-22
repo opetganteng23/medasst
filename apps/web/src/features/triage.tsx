@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { READY, api } from "../api/client";
 import type { AllergyStatus, Encounter, Patient, Triage, TriageField, VitalKey } from "../api/types";
 import { useAction, useFeature } from "../app/session";
-import { ConsentPanel, JobSteps, Recorder, useJob } from "../components/recorder";
+import { ConsentPanel, JobFailed, JobSteps, STOPPED, Recorder, useJob } from "../components/recorder";
 import { Badge, Button, Field, Load, Notice, PatientBar, ReasonDialog, useToast } from "../components/ui";
 import { VITALS, formatNumber, parseNumber, vitalOutOfRange } from "../lib/vitals";
 
@@ -58,7 +58,8 @@ function TriageForm({ e }: { e: Encounter }) {
   });
   const ready = jobQ.data?.status === "READY_FOR_REVIEW";
   const { mutate } = fill;
-  useEffect(() => { if (ready && job) mutate(job); }, [ready, job, mutate]);
+  const recordingId = jobQ.data?.recording_id;
+  useEffect(() => { if (ready && recordingId) mutate(recordingId); }, [ready, recordingId, mutate]);
 
   const errors = Object.fromEntries(VITALS.map((v) => [v.key, vit[v.key].text && parseNumber(vit[v.key].text) == null ? "Tulis angka saja." : ""])) as Record<VitalKey, string>;
   const pending = [...Object.values(vit), complaint].filter((r) => r.text && r.confirm).length;
@@ -85,7 +86,8 @@ function TriageForm({ e }: { e: Encounter }) {
     <div className="space-y-5">
       <h1>Triase</h1>
       {voice && <section className="card space-y-4"><h2>Isi dengan suara</h2><ConsentPanel e={e} />
-        {e.consent === "granted" && (job && !ready ? <JobSteps status={jobQ.data?.status ?? "QUEUED"} steps={["QUEUED", "TRANSCRIBING", "EXTRACTING"]} />
+        {e.consent === "granted" && (job && jobQ.data && STOPPED.includes(jobQ.data.status) ? <JobFailed job={jobQ.data} onReset={() => setJob(null)} />
+          : job && !ready ? <JobSteps status={jobQ.data?.status ?? "QUEUED"} steps={["QUEUED", "TRANSCRIBING", "EXTRACTING"]} />
           : <Recorder encounterId={e.id} purpose="triage" onDone={setJob} />)}</section>}
       <section className="card">
         <h2>Keluhan utama</h2>

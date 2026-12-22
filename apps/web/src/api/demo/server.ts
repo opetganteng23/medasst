@@ -101,7 +101,7 @@ function jobStatus(r: DbRecording): JobStatus {
   if (r.roles_at == null) return "AWAITING_SPEAKERS";
   return AFTER[Math.floor((Date.now() - r.roles_at) / STEP_MS)] ?? "READY_FOR_REVIEW";
 }
-const jobOf = (r: DbRecording): Job => ({ id: r.id, encounter_id: r.encounter_id, status: jobStatus(r), error_code: null, retryable: false });
+const jobOf = (r: DbRecording): Job => ({ id: r.id, encounter_id: r.encounter_id, status: jobStatus(r), error_code: null, retryable: false, recording_id: r.id, attempts: 1 });
 
 /** Menyelesaikan pekerjaan yang waktunya sudah lewat, seperti worker di server. */
 function runWorkers(db: Db) {

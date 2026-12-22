@@ -85,8 +85,8 @@ export interface Triage {
 export type JobStatus =
   | "QUEUED" | "TRANSCRIBING" | "AWAITING_SPEAKERS" | "DEIDENTIFYING" | "EXTRACTING" | "DRAFTING" | "VALIDATING"
   | "READY_FOR_REVIEW" | "FAILED" | "CANCELLED" | "EXPIRED";
-export interface Job { id: string; encounter_id: string; status: JobStatus; error_code: string | null; retryable: boolean }
-export interface Recording { id: string; purpose: "triage" | "consultation"; status: "CREATED" | "UPLOADING" | "UPLOADED" | "VERIFIED" | "DELETED" }
+export interface Job { id: string; encounter_id: string; status: JobStatus; error_code: string | null; retryable: boolean; recording_id: string; attempts: number }
+export interface Recording { id: string; purpose: "triage" | "consultation"; status: "CREATED" | "UPLOADING" | "UPLOADED" | "VERIFIED" | "DELETED"; received?: number[] }
 export type SpeakerRole = "dokter" | "pasien" | "pendamping" | "perawat" | "lainnya" | "SPEAKER_UNKNOWN";
 export interface Segment { id: string; speaker: string; text: string; start_ms: number | null; end_ms: number | null }
 export interface Transcript {
