@@ -18,6 +18,7 @@ from ..db.models import (
     Encounter,
     EncounterEvent,
     Facility,
+    Note,
     Patient,
     Triage,
     Unit,
@@ -175,6 +176,12 @@ def view(s: Session, p: Principal, e: Encounter) -> dict:
             for c in s.scalars(select(Consent).where(Consent.encounter_id == e.id).order_by(Consent.created_at))]
     if p.can("triage.read", e.facility_id, e.unit_id):
         out["triage"] = triage_view(s, s.scalar(select(Triage).where(Triage.encounter_id == e.id)))
+    if p.can("note.read", e.facility_id, e.unit_id):
+        q = select(Note.id).where(Note.encounter_id == e.id, Note.status != "VOIDED")
+        if not p.can("note.write", e.facility_id, e.unit_id):
+            q = q.where(Note.status == "APPROVED")
+        # Koreksi yang sedang ditulis didahulukan dari versi yang masih berlaku.
+        out["note_id"] = s.scalar(q.order_by(Note.created_at.desc()).limit(1))
     return out
 
 
@@ -225,7 +232,7 @@ def create(body: EncounterIn, request: Request, p: Principal = permission("encou
             if body.occurred_at:
                 if body.occurred_at > datetime.now(body.occurred_at.tzinfo):
                     raise ApiError(422, "INVALID_TIME", "Waktu kejadian belum terjadi.")
-                hari = body.occurred_at.astimezone(_zona(s, unit)).date()
+                hari = body.occurred_at.astimezone(features.zone(s, unit.facility_id)).date()
             ganda = s.scalar(select(Encounter.id).where(
                 Encounter.patient_id == pasien.id, Encounter.unit_id == unit.id, Encounter.visit_date == hari,
                 Encounter.status.not_in(SELESAI)).limit(1))
@@ -244,10 +251,6 @@ def create(body: EncounterIn, request: Request, p: Principal = permission("encou
                 _add_consent(s, p, e, body.consent)
             return view(s, p, e)
         return idempotent(s, p, request, body, run)
-
-
-def _zona(s: Session, unit: Unit):
-    return features.ZoneInfo(s.get(Facility, unit.facility_id).timezone)
 
 
 @router.get("/{encounter_id}")

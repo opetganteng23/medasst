@@ -1,4 +1,4 @@
-"""Ekspor catatan SOAP yang sudah disetujui dokter ke Markdown."""
+"""Ekspor catatan SOAP yang sudah disetujui dokter ke Markdown dan teks biasa."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -61,3 +61,40 @@ def to_markdown(soap: dict, identity: dict, dokter: str, demo: bool = False) -> 
     L += ["", "---", f"Disetujui oleh {dokter} pada {now}. Draf disusun dengan bantuan AI dan telah ditinjau dokter.",
           "Kode ICD-10 adalah saran dan telah diverifikasi dokter."]
     return "\n".join(L) + "\n"
+
+
+def rx_line(r: dict) -> str:
+    detail = ", ".join(v for v in (r.get("dosis"), r.get("frekuensi"), r.get("rute"), r.get("durasi"),
+                                   r.get("jumlah") and f"jumlah {r['jumlah']}", r.get("instruksi")) if v)
+    return " ".join(filter(None, (r["nama_obat"], r.get("kekuatan")))) + (f": {detail}" if detail else "")
+
+
+def sections(soap: dict) -> list[tuple[str, list[str]]]:
+    """Isi catatan sebagai (judul, baris). Bagian kosong dilewati."""
+    s, o, p = soap["subjective"], soap["objective"], soap["plan"]
+
+    def isian(x):
+        return [f"{i['label']}: {i['nilai']}" for i in ([x] if isinstance(x, dict) else x or [])]
+    semua = [
+        ("Keluhan utama", isian(s["keluhan_utama"])),
+        ("Riwayat penyakit sekarang", isian(s["riwayat_penyakit_sekarang"])),
+        ("Riwayat penyakit dahulu", isian(s["riwayat_penyakit_dahulu"])), ("Riwayat obat", isian(s["riwayat_obat"])),
+        ("Alergi", isian(s["alergi"])), ("Riwayat keluarga dan sosial", isian(s["riwayat_keluarga_sosial"])),
+        ("Tanda vital", isian(o["tanda_vital"])), ("Pemeriksaan fisik", isian(o["pemeriksaan_fisik"])),
+        ("Diagnosis", [f"{d['nama']} ({d['jenis']})" + (f", ICD-10 {d['icd10_kode']}" if d["icd10_kode"] else "")
+                       for d in soap["assessment"]["diagnosis"]]),
+        ("Resep", [rx_line(r) for r in p["resep"]]),
+        ("Pemeriksaan penunjang", [x["pemeriksaan"] + (f" ({x['alasan']})" if x.get("alasan") else "")
+                                   for x in p["order_lab_penunjang"]]),
+        ("Tindakan", isian(p["tindakan"])), ("Edukasi", isian(p["edukasi"])),
+        ("Tindak lanjut", isian(p["tindak_lanjut"])), ("Rujukan", isian(p["rujukan"]))]
+    return [(j, b) for j, b in semua if b]
+
+
+def to_text(soap: dict, patient, doctor: str, approved_at: datetime, zone) -> str:
+    """Teks polos untuk ditempel ke SIMRS. Nama dan No. RM di baris pertama supaya mudah dicocokkan."""
+    waktu = approved_at.astimezone(zone).strftime("%d-%m-%Y %H:%M")
+    baris = [f"Pasien: {patient.full_name} | No. RM: {patient.mrn} | Tgl lahir: {patient.birth_date:%d-%m-%Y}"]
+    for judul, isi in sections(soap):
+        baris += ["", f"{judul}:", *(f"- {b}" for b in isi)]
+    return "\n".join([*baris, "", f"Disetujui {doctor}, {waktu}."])
