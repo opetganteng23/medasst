@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     Text,
     UniqueConstraint,
     false,
@@ -317,6 +318,7 @@ class UsageEvent(_Fasilitas, Base):
     result: Mapped[str] = mapped_column(Text)
     error_code: Mapped[str | None] = mapped_column(Text)
     duration_ms: Mapped[int | None]
+    value: Mapped[float | None]                     # SOAP disetujui: bagian isian AI yang diubah dokter, 0 sampai 1
 
 
 # ---------- isi klinis: RLS membatasi per fasilitas (KLINIS di migrations/kebijakan.py) ----------
@@ -586,6 +588,7 @@ class AiJob(_Fasilitas, Base):
     next_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lease: Mapped[UUID | None]
     error_code: Mapped[str | None] = mapped_column(Text)
+    failed_stage: Mapped[str | None] = mapped_column(Text)
     retryable: Mapped[bool] = mapped_column(server_default=false())
     correlation_id: Mapped[UUID]
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -621,3 +624,42 @@ class EntitlementNotice(_Umum, Base):
     entitlement_id: Mapped[UUID] = mapped_column(ForeignKey("entitlements.id"))
     ends_on: Mapped[date]
     days: Mapped[int]
+
+
+# ---------- laporan dan keamanan: tanpa isi klinis ----------
+class Report(_Umum, Base):
+    """Laporan yang diunduh. Berisi angka gabungan saja, dan dihapus setelah 24 jam."""
+    __tablename__ = "reports"
+    __table_args__ = (_user_fk("reports", "created_by"),
+                      CheckConstraint(_in("kind", ("usage", "security")), name="ck_reports_kind"),
+                      CheckConstraint(_in("format", ("xlsx", "pptx")), name="ck_reports_format"))
+    organization_id: Mapped[UUID]
+    created_by: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    format: Mapped[str] = mapped_column(Text)
+    filters: Mapped[dict] = mapped_column(JSONB)
+    filename: Mapped[str] = mapped_column(Text)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class SecurityAlert(_Umum, Base):
+    __tablename__ = "security_alerts"
+    __table_args__ = (
+        UniqueConstraint("key", name="uq_security_alerts_key"),
+        Index("ix_security_alerts_org", "organization_id", "created_at"),
+        CheckConstraint(_in("severity", ("SEV-1", "SEV-2", "SEV-3", "SEV-4")), name="ck_security_alerts_severity"),
+        CheckConstraint(_in("status", ("new", "checking", "resolved", "not_an_issue")),
+                        name="ck_security_alerts_status"))
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    facility_id: Mapped[UUID | None]
+    rule: Mapped[str] = mapped_column(Text)
+    key: Mapped[str] = mapped_column(Text)          # kejadian yang sama pada hari yang sama hanya satu peringatan
+    severity: Mapped[str] = mapped_column(Text)
+    actor_id: Mapped[UUID | None]
+    count: Mapped[int]
+    status: Mapped[str] = mapped_column(Text, server_default="new")
+    note: Mapped[str | None] = mapped_column(Text)
+    handled_by: Mapped[UUID | None]
+    handled_by_name: Mapped[str | None] = mapped_column(Text)
+    handled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
