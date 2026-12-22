@@ -9,4 +9,5 @@ select = ["E", "F", "I", "UP", "B"]
 extend-immutable-calls = ["fastapi.File", "fastapi.Form"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
