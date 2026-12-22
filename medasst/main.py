@@ -16,7 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from . import evidence, llm, stt, validators
+from . import api_errors, evidence, llm, stt, validators
+from .auth.routes import router as auth_router
 from .config import ROOT, settings
 from .deid import Deidentifier
 from .export import to_markdown
@@ -26,6 +27,24 @@ STATIC = Path(__file__).resolve().parent / "static"
 RECORDS = ROOT / "rekam_medis"
 app = FastAPI(title="Medasst — AI Medical Scribe (prototipe)")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+api_errors.install(app)
+app.include_router(auth_router)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/masuk" or request.url.path.startswith(api_errors.PREFIX):
+        response.headers.update({
+            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy":
+                "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+    return response
+
+
+@app.get("/masuk")
+def login_page():
+    return FileResponse(STATIC / "masuk.html")
 
 
 @app.get("/")

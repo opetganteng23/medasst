@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Text, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ROLES = ("organization_admin", "facility_admin", "manager", "auditor", "registration", "nurse", "doctor",
@@ -100,3 +100,47 @@ class UserRole(_Umum, Base):
     role: Mapped[str] = mapped_column(Text)
     facility_id: Mapped[UUID | None]
     unit_id: Mapped[UUID | None]
+
+
+class AuthSession(_Umum, Base):
+    """Sesi login. Yang disimpan hanya hash token, jadi isi database tidak bisa dipakai untuk masuk."""
+    __tablename__ = "sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "user_id"], ["users.organization_id", "users.id"],
+                             name="fk_sessions_user"),
+        UniqueConstraint("token_hash", name="uq_sessions_token_hash"),
+        Index("ix_sessions_user", "user_id"))
+    organization_id: Mapped[UUID]
+    user_id: Mapped[UUID]
+    token_hash: Mapped[str] = mapped_column(Text)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ip: Mapped[str] = mapped_column(Text)
+    user_agent: Mapped[str] = mapped_column(Text)
+
+
+class PasswordToken(_Umum, Base):
+    """Tautan sekali pakai untuk menerima undangan atau mengganti password yang lupa."""
+    __tablename__ = "password_tokens"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "user_id"], ["users.organization_id", "users.id"],
+                             name="fk_password_tokens_user"),
+        UniqueConstraint("token_hash", name="uq_password_tokens_token_hash"),
+        Index("ix_password_tokens_user", "user_id"),
+        CheckConstraint(_in("purpose", ("invite", "reset")), name="ck_password_tokens_purpose"))
+    organization_id: Mapped[UUID]
+    user_id: Mapped[UUID]
+    purpose: Mapped[str] = mapped_column(Text)
+    token_hash: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LoginFailure(_Umum, Base):
+    """Login gagal, untuk pembatasan percobaan. Belum tentu milik organisasi mana pun, jadi emailnya hanya hash."""
+    __tablename__ = "login_failures"
+    __table_args__ = (Index("ix_login_failures_email", "email_hash", "created_at"),
+                      Index("ix_login_failures_ip", "ip", "created_at"))
+    email_hash: Mapped[str] = mapped_column(Text)
+    ip: Mapped[str] = mapped_column(Text)

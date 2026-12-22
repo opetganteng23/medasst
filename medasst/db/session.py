@@ -33,11 +33,24 @@ def get_engine(url: str = "") -> Engine:
     return create_engine(url, pool_pre_ping=True)
 
 
+def set_local(session: Session, **nilai: object) -> None:
+    """Isi pengaturan `app.*` yang dibaca kebijakan RLS. Hilang sendiri saat transaksi selesai."""
+    for nama, v in nilai.items():
+        session.execute(text("SELECT set_config(:n, :v, true)"), {"n": f"app.{nama}", "v": str(v or "")})
+
+
+@contextmanager
+def lookup_session(engine: Engine | None = None, **kunci: str) -> Iterator[Session]:
+    """Transaksi sebelum organisasi diketahui, mis. saat login. RLS hanya membuka baris yang cocok persis dengan
+    `kunci` (email login, hash token), bukan seluruh tabel."""
+    with Session(engine or get_engine()) as session, session.begin():
+        set_local(session, **kunci)
+        yield session
+
+
 @contextmanager
 def tenant_session(ctx: TenantContext, engine: Engine | None = None) -> Iterator[Session]:
     """Satu transaksi: tersimpan bila blok selesai, dibatalkan bila ada galat."""
     with Session(engine or get_engine()) as session, session.begin():
-        session.execute(
-            text("SELECT set_config('app.organization_id', :org, true), set_config('app.facility_id', :fac, true)"),
-            {"org": str(ctx.organization_id), "fac": str(ctx.facility_id or "")})
+        set_local(session, organization_id=ctx.organization_id, facility_id=ctx.facility_id)
         yield session
