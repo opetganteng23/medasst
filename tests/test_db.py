@@ -1,5 +1,6 @@
 """Isolasi tenant, migrasi, dan cadangan. Butuh PostgreSQL sungguhan: isi TEST_PG_PASSWORD (dan PGPORT bila perlu)."""
 import os
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import psycopg
@@ -12,7 +13,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from medasst.db import TenantContext, cadangan, tenant_session
 from medasst.db.migrate import migrate
-from medasst.db.models import Base, Facility, Organization, Unit, User, UserRole
+from medasst.db.models import AuthSession, Base, Facility, Organization, PasswordToken, Unit, User, UserRole
 from medasst.db.siapkan import isi_contoh, siapkan, tulis_env
 
 HOST, PORT = os.getenv("PGHOST", "127.0.0.1"), int(os.getenv("PGPORT", "5432"))
@@ -58,7 +59,12 @@ class Tenant:
             s.add_all([Unit(id=self.unit, organization_id=self.org, facility_id=self.fac, name="Poli Umum"),
                        Unit(id=self.unit2, organization_id=self.org, facility_id=self.fac2, name="Poli Umum")])
             s.flush()
-            s.add(UserRole(organization_id=self.org, user_id=self.user, role="organization_admin"))
+            nanti = datetime.now(UTC) + timedelta(hours=1)
+            s.add_all([UserRole(organization_id=self.org, user_id=self.user, role="organization_admin"),
+                       AuthSession(organization_id=self.org, user_id=self.user, token_hash=str(uuid4()),
+                                   expires_at=nanti, ip="", user_agent=""),
+                       PasswordToken(organization_id=self.org, user_id=self.user, token_hash=str(uuid4()),
+                                     expires_at=nanti, purpose="reset")])
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +74,7 @@ def ab(env):
     owner.dispose()
 
 
-SEMUA = [Organization, Facility, Unit, User, UserRole]
+SEMUA = [Organization, Facility, Unit, User, UserRole, AuthSession, PasswordToken]
 
 
 @pytest.mark.parametrize("model", SEMUA)

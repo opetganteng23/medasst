@@ -23,6 +23,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, make_url
 
 from ..config import ROOT, settings
+from ..crypto import new_key
 from .migrate import migrate
 from .models import Facility, Organization, Unit
 from .session import TenantContext, tenant_session
@@ -109,6 +110,8 @@ def main() -> None:
         sys.exit(f"Tidak bisa terhubung ke PostgreSQL di {host}:{port}. Pastikan layanannya menyala.\n{pesan}")
     except RuntimeError as e:
         sys.exit(str(e))
+    if not settings.data_key:       # mengganti kunci membuat data terenkripsi yang lama tidak bisa dibuka
+        env["DATA_KEY"] = new_key()
     tulis_env(env)
     print(f"Selesai. Database '{database}' siap dan pengaturannya tersimpan di .env.")
 

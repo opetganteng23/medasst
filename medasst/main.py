@@ -5,6 +5,7 @@ ke folder rekam_medis/ ketika dokter menekan "Setujui & simpan"."""
 from __future__ import annotations
 
 import json
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
@@ -14,18 +15,70 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from starlette.concurrency import run_in_threadpool
 
 from . import evidence, llm, stt, validators
+from .api import errors as api_errors
+from .api import router as api_router
+from .auth.routes import router as auth_router
 from .config import ROOT, settings
+from .db.session import get_engine
 from .deid import Deidentifier
 from .export import to_markdown
 from .providers import CallRecord, ProviderError
 
+
+class _NoQuery(logging.Filter):
+    """Pencarian pasien memuat nama di alamat permintaan. Log akses hanya boleh berisi jalurnya."""
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple) and len(record.args) >= 3:
+            record.args = (*record.args[:2], str(record.args[2]).split("?")[0], *record.args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_NoQuery())
 STATIC = Path(__file__).resolve().parent / "static"
 RECORDS = ROOT / "rekam_medis"
 app = FastAPI(title="Medasst — AI Medical Scribe (prototipe)")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+api_errors.install(app)
+app.include_router(auth_router)
+app.include_router(api_router)
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    info = api_errors.RequestInfo(ip=request.client.host if request.client else "",
+                                  user_agent=request.headers.get("user-agent", ""))
+    api_errors.REQUEST.set(info)
+    response = await call_next(request)
+    response.headers["X-Correlation-ID"] = str(info.correlation_id)
+    if request.url.path == "/masuk" or request.url.path.startswith(api_errors.PREFIX):
+        response.headers.update({
+            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy":
+                "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+    return response
+
+
+@app.get("/api/v1/health")
+def health():
+    """Untuk pemantauan: tidak memuat apa pun selain hidup atau tidaknya server dan database."""
+    siap = False
+    if settings.database_url:
+        try:
+            with get_engine().connect() as c:
+                siap = c.scalar(text("SELECT 1")) == 1
+        except OperationalError:
+            return JSONResponse({"status": "degraded", "database": False}, 503)
+    return {"status": "ok", "database": siap}
+
+
+@app.get("/masuk")
+def login_page():
+    return FileResponse(STATIC / "masuk.html")
 
 
 @app.get("/")
