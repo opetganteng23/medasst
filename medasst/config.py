@@ -33,6 +33,7 @@ class Settings:
     smtp_user: str = _env("SMTP_USER")
     smtp_password: str = _env("SMTP_PASSWORD")
     smtp_from: str = _env("SMTP_FROM")
+    usd_idr: float = float(_env("USD_IDR", "0"))     # kurs untuk biaya AI. 0 = biaya hanya tampil dalam dolar
     demo_mode: str = _env("DEMO_MODE", "false").lower()
 
     @property

@@ -35,6 +35,11 @@ def send_expiring(email: str, fitur: str, akhir: date, sisa: int) -> None:
           "Pencatatan manual, peringatan keselamatan, log audit, dan ekspor data tetap bisa dipakai.")
 
 
+def send_alert(email: str, tingkat: str, judul: str) -> None:
+    _send(email, f"Peringatan keamanan Medasst ({tingkat})",
+          f"{judul}.\n\nBuka menu Keamanan di {settings.public_url} untuk memeriksanya.")
+
+
 def _send(email: str, judul: str, isi: str) -> None:
     pesan = EmailMessage()
     pesan["Subject"], pesan["From"], pesan["To"] = judul, settings.smtp_from, email

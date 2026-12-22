@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID, uuid5
 
@@ -283,8 +284,10 @@ def approve(note_id: UUID, body: ApproveIn, p: Principal = permission("note.appr
         for f in hasil:
             features.record(s, unit, "core.safety", "shown", uuid5(n.id, str(f["id"])), p=p)
         if n.origin == "AI" or soap.uses_ai(n.soap):
-            for tahap in ("reviewed", "approved"):
-                features.record(s, unit, "scribe.soap", tahap, n.id, p=p)
+            features.record(s, unit, "scribe.soap", "reviewed", n.id, p=p)
+            lama = round((datetime.now(UTC) - n.created_at).total_seconds() * 1000)
+            features.record(s, unit, "scribe.soap", "approved", n.id, p=p, value=soap.changed_ratio(n.ai_soap, isi),
+                            duration_ms=min(lama, 2**31 - 1))
         if e.status in ("KONSULTASI", "MENUNGGU_REVIEW"):
             move(s, p, e, "SELESAI")
             features.record(s, unit, "core.records", "completed", e.id, p=p)

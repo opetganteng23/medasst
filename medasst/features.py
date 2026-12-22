@@ -124,7 +124,8 @@ def quota_used(s: Session, e: Entitlement) -> int:
 
 
 def record(s: Session, unit: Unit, feature: str, stage: str, source_id: UUID, *, p: Principal | None = None,
-           result: str = "ok", error_code: str | None = None, duration_ms: int | None = None) -> None:
+           result: str = "ok", error_code: str | None = None, duration_ms: int | None = None,
+           value: float | None = None) -> None:
     """Catat satu tahap. Percobaan ulang untuk sumber yang sama tidak menambah hitungan."""
     if stage not in dict(CATALOG[feature].stages) and stage != "failed":
         raise ValueError(f"Tahap {stage} tidak dikenal untuk {feature}")
@@ -132,5 +133,5 @@ def record(s: Session, unit: Unit, feature: str, stage: str, source_id: UUID, *,
         organization_id=unit.organization_id, facility_id=unit.facility_id, unit_id=unit.id, feature=feature,
         stage=stage, event_key=f"{feature}:{stage}:{source_id}", user_id=p and p.user_id,
         role=",".join(sorted({m["role"] for m in p.memberships})) if p else "system", result=result,
-        error_code=error_code, duration_ms=duration_ms,
+        error_code=error_code, duration_ms=duration_ms, value=value,
     ).on_conflict_do_nothing(constraint="uq_usage_events_key"))

@@ -8,18 +8,19 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from . import audio, crypto, evidence, features, llm, soap, stt
+from . import audio, crypto, evidence, features, llm, security, soap, stt
 from .api.encounters import JOB_SELESAI
 from .api.errors import ApiError
 from .api.notes import approved_of, confirmed_triage, draft_of, save_revision
@@ -37,6 +38,7 @@ from .db.models import (
     Note,
     Patient,
     Recording,
+    Report,
     Transcript,
     Unit,
     User,
@@ -152,7 +154,7 @@ def _fail(job: Job, code: str, call: CallRecord | None) -> None:
                 _set(s, job, error_code=code, lease=None,
                      next_at=func.now() + timedelta(seconds=30 * 4 ** (job.attempts - 1)))
                 return
-            _stop(s, job, "FAILED", error_code=code, retryable=code not in PERCUMA)
+            _stop(s, job, "FAILED", error_code=code, retryable=code not in PERCUMA, failed_stage=AiJob.status)
             r = s.get(Recording, job.recording)
             features.record(s, s.get(Unit, job.unit), FITUR[r.purpose], "failed", job.id, result="error",
                             error_code=code)
@@ -325,6 +327,13 @@ def purge() -> int:
     return jumlah
 
 
+def _admin_emails(org: UUID, fac: UUID | None) -> set[str]:
+    with tenant_session(TenantContext(org)) as s:
+        return set(s.scalars(select(User.email).join(UserRole, UserRole.user_id == User.id).where(
+            User.status == "active", UserRole.role.in_(("organization_admin", "facility_admin")),
+            or_(UserRole.facility_id.is_(None), UserRole.facility_id == fac if fac else text("true")))))
+
+
 def notify_expiring() -> int:
     """Email ke admin RS saat paket tersisa 30, 14, 7, dan 1 hari. Tiap ambang hanya sekali."""
     if not settings.smtp_host:
@@ -344,13 +353,23 @@ def notify_expiring() -> int:
                     .on_conflict_do_nothing(constraint="uq_entitlement_notices").returning(EntitlementNotice.id)):
                 kirim.append((e.organization_id, e.facility_id, features.CATALOG[e.feature].name, e.ends_on, sisa))
     for org, fac, nama, akhir, sisa in kirim:
-        with tenant_session(TenantContext(org)) as s:
-            emails = set(s.scalars(select(User.email).join(UserRole, UserRole.user_id == User.id).where(
-                User.status == "active", UserRole.role.in_(("organization_admin", "facility_admin")),
-                or_(UserRole.facility_id.is_(None), UserRole.facility_id == fac if fac else text("true")))))
-        for email in emails:
+        for email in _admin_emails(org, fac):
             mailer.send_expiring(email, nama, akhir, sisa)
     return len(kirim)
+
+
+def watch() -> int:
+    """Cari kejadian tidak wajar. SEV-1 dan SEV-2 langsung diberitahukan lewat email."""
+    with _platform() as s:
+        baru = [(a.organization_id, a.facility_id, a.severity, security.RULES[a.rule].title.format(n=a.count))
+                for a in security.scan(s)]
+        s.execute(delete(Report).where(Report.expires_at < func.now()))
+    if settings.smtp_host:
+        for org, fac, tingkat, judul in baru:
+            if tingkat in ("SEV-1", "SEV-2"):
+                for email in _admin_emails(org, fac):
+                    mailer.send_alert(email, tingkat, judul)
+    return len(baru)
 
 
 def maintenance() -> None:
@@ -362,14 +381,17 @@ def maintenance() -> None:
 
 
 def _loop(stop: threading.Event, utama: bool) -> None:
-    jeda, rawat = 0.0, 0
+    jeda, rawat, pantau = 0.0, 0.0, 0.0
     while not stop.wait(jeda):
         try:
-            if utama and rawat <= 0:
-                rawat = 1800
+            kini = time.monotonic()
+            if utama and kini >= rawat:
+                rawat = kini + 3600
                 maintenance()
+            if utama and kini >= pantau:
+                pantau = kini + 300
+                watch()
             jeda = 0.0 if run_once() else 2.0
-            rawat -= 1
         except (SQLAlchemyError, OSError) as e:
             # Database mati atau belum dimigrasi: coba lagi nanti, tanpa memenuhi log.
             log.warning("Worker menunggu: %s", type(e).__name__)

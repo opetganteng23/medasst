@@ -37,10 +37,12 @@ def signed_in(request: Request, p: Annotated[Principal, Depends(current)]) -> Pr
     return p
 
 
-def permission(name: str) -> Any:
-    """Dependency: pengguna punya izin ini di suatu fasilitas atau unit. Cakupan datanya diperiksa di endpoint."""
+def permission(name: str, *, or_platform: bool = False) -> Any:
+    """Dependency: pengguna punya izin ini di suatu fasilitas atau unit. Cakupan datanya diperiksa di endpoint.
+    `or_platform` juga membolehkan admin aplikasi, untuk data tanpa isi klinis."""
     def check(p: Annotated[Principal, Depends(signed_in)]) -> Principal:
-        p.require(name)
+        if not (or_platform and p.platform_admin):
+            p.require(name)
         return p
     check.permission = name
     return Depends(check)
