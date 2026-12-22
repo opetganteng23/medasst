@@ -1,0 +1,46 @@
+id = "PU-049"
+judul = "Kontrol hipertiroid dengan hasil lab"
+kesulitan = ["lab", "angka"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Bagaimana deg-degannya, Bu Wulan?
+S1: Sudah jarang, Dok. Tapi tangan masih gemetar sedikit.
+S0: Berat badan?
+S1: Naik dua kilo dari bulan lalu.
+S0: Bagus. TSH 0,02, FT4 1,9, turun dari 3,4. Nadi 90, tensi 122 per 74.
+S0: Hipertiroidnya membaik. Thiamazole tetap 10 miligram sekali sehari, propranolol 10 miligram dua kali sehari, satu bulan.
+S0: Kalau demam atau sakit tenggorokan, stop thiamazole dan segera periksa darah.
+S0: Cek TSH FT4 lagi enam minggu.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Berdebar sudah jarang, tangan masih sedikit gemetar", ada = true, bukti = "Tapi tangan masih gemetar sedikit" },
+  { bagian = "subjective", isi = "Berat badan naik 2 kg", ada = true, bukti = "Naik dua kilo dari bulan lalu" },
+  { bagian = "objective", isi = "TSH 0,02", ada = true, bukti = "TSH 0,02" },
+  { bagian = "objective", isi = "FT4 1,9, turun dari 3,4", ada = true, bukti = "FT4 1,9, turun dari 3,4" },
+  { bagian = "plan", isi = "Hentikan thiamazole dan periksa darah bila demam atau nyeri tenggorokan", ada = true, bukti = "Kalau demam atau sakit tenggorokan, stop thiamazole" },
+]
+tanda_vital = [
+  { nama = "nadi", nilai = "90", satuan = "x/menit", bukti = "Nadi 90" },
+  { nama = "tekanan darah", nilai = "122/74", satuan = "mmHg", bukti = "tensi 122 per 74" },
+]
+diagnosis = [
+  { nama = "Hipertiroid, membaik", icd10 = "E05.9", jenis = "kerja", bukti = "Hipertiroidnya membaik" },
+]
+obat = [
+  { nama = "thiamazole", kekuatan = "10 mg", frekuensi = "1x sehari", durasi = "1 bulan", bukti = "Thiamazole tetap 10 miligram sekali sehari" },
+  { nama = "propranolol", kekuatan = "10 mg", frekuensi = "2x sehari", durasi = "1 bulan", bukti = "propranolol 10 miligram dua kali sehari, satu bulan" },
+]
+pemeriksaan = [
+  { nama = "TSH dan FT4 ulang 6 minggu lagi", bukti = "Cek TSH FT4 lagi enam minggu" },
+]
+tidak_boleh_muncul = []
+identitas = [
+  "Wulan",
+]

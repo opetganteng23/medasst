@@ -1,0 +1,42 @@
+id = "PU-030"
+judul = "Pergelangan kaki terkilir"
+kesulitan = ["negasi"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Kakinya keseleo waktu apa?
+S1: Futsal semalam, Dok. Kaki kanan nekuk ke dalam.
+S0: Habis itu bisa jalan?
+S1: Bisa, pincang sedikit.
+S0: Bengkak di mata kaki luar, tidak nyeri di tulangnya, sendi stabil. Tidak perlu rontgen.
+S0: Ini sprain ankle kanan, ringan.
+S0: Istirahatkan, kompres es lima belas menit tiga kali sehari, perban elastis, kaki ditinggikan.
+S0: Ibuprofen 400 miligram tiga kali sehari sesudah makan, tiga hari.
+S0: Futsalnya libur dua minggu.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Kaki kanan terkilir saat futsal tadi malam", ada = true, bukti = "Futsal semalam, Dok. Kaki kanan nekuk ke dalam" },
+  { bagian = "subjective", isi = "Masih bisa berjalan", ada = true, bukti = "Bisa, pincang sedikit" },
+  { bagian = "objective", isi = "Bengkak di mata kaki luar", ada = true, bukti = "Bengkak di mata kaki luar" },
+  { bagian = "objective", isi = "Nyeri tulang", ada = false, bukti = "tidak nyeri di tulangnya" },
+  { bagian = "plan", isi = "Kompres es 15 menit 3 kali sehari", ada = true, bukti = "kompres es lima belas menit tiga kali sehari" },
+  { bagian = "plan", isi = "Istirahat futsal 2 minggu", ada = true, bukti = "Futsalnya libur dua minggu" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Sprain ankle kanan", icd10 = "S93.4", jenis = "kerja", bukti = "Ini sprain ankle kanan, ringan" },
+]
+obat = [
+  { nama = "ibuprofen", kekuatan = "400 mg", frekuensi = "3x sehari", durasi = "3 hari", instruksi = "sesudah makan", bukti = "Ibuprofen 400 miligram tiga kali sehari sesudah makan, tiga hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "rontgen dipesan",
+]
+identitas = []

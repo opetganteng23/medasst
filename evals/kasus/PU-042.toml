@@ -1,0 +1,46 @@
+id = "PU-042"
+judul = "Migrain dengan mual"
+kesulitan = ["obat_mirip", "negasi"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Sakit kepalanya sebelah, Bu Fitri?
+S1: Sebelah kiri, Dok, berdenyut. Kalau kena cahaya tambah sakit, mual juga.
+S0: Seberapa sering?
+S1: Sebulan tiga kali, biasanya mau haid.
+S0: Punya sakit jantung atau tensi tinggi?
+S1: Tidak punya.
+S0: Tensi 112 per 70, saraf normal. Ini migrain.
+S0: Ibuprofen 400 miligram begitu mulai sakit, sesudah makan. Domperidone 10 miligram kalau mual.
+S0: Catat pemicunya. Kalau lebih dari empat kali sebulan, kita pikirkan obat pencegah.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri kepala kiri berdenyut dengan fotofobia dan mual", ada = true, bukti = "Sebelah kiri, Dok, berdenyut. Kalau kena cahaya tambah sakit, mual juga" },
+  { bagian = "subjective", isi = "Tiga kali sebulan, biasanya menjelang haid", ada = true, bukti = "Sebulan tiga kali, biasanya mau haid" },
+  { bagian = "subjective", isi = "Riwayat jantung atau hipertensi", ada = false, bukti = "Tidak punya" },
+  { bagian = "plan", isi = "Catat pemicu", ada = true, bukti = "Catat pemicunya" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "112/70", satuan = "mmHg", bukti = "Tensi 112 per 70" },
+]
+diagnosis = [
+  { nama = "Migrain", icd10 = "G43.9", jenis = "kerja", bukti = "Ini migrain" },
+]
+obat = [
+  { nama = "ibuprofen", kekuatan = "400 mg", instruksi = "saat mulai sakit, sesudah makan", bukti = "Ibuprofen 400 miligram begitu mulai sakit, sesudah makan" },
+  { nama = "domperidone", kekuatan = "10 mg", instruksi = "bila mual", bukti = "Domperidone 10 miligram kalau mual" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "frekuensi ibuprofen per hari",
+  "obat pencegah migrain diresepkan",
+]
+identitas = [
+  "Fitri",
+]

@@ -1,0 +1,46 @@
+id = "PU-016"
+judul = "Asma kambuh ringan"
+kesulitan = ["obat_mirip", "angka"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Sesaknya kambuh, Mbak Sekar?
+S1: Iya, Dok, dua malam ini bunyi ngik-ngik. Habis bersih-bersih gudang.
+S0: Inhalernya masih ada?
+S1: Habis sebulan lalu.
+S0: Bicara masih lancar ya. Napas 22, saturasi 97 persen. Ada wheezing di kedua paru.
+S0: Asma eksaserbasi ringan. Tadi sudah dinebul salbutamol sekali, sekarang wheezing berkurang.
+S0: Salbutamol inhaler, dua semprot kalau sesak, paling sering tiap empat jam.
+S0: Methylprednisolone 4 miligram, tiga kali sehari satu tablet, lima hari, sesudah makan.
+S0: Hindari debu, pakai masker kalau bersih-bersih.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Sesak dengan mengi 2 malam", ada = true, bukti = "dua malam ini bunyi ngik-ngik" },
+  { bagian = "subjective", isi = "Dipicu debu saat membersihkan gudang", ada = true, bukti = "Habis bersih-bersih gudang" },
+  { bagian = "subjective", isi = "Inhaler habis sejak 1 bulan", ada = true, bukti = "Habis sebulan lalu" },
+  { bagian = "objective", isi = "Wheezing di kedua paru", ada = true, bukti = "Ada wheezing di kedua paru" },
+  { bagian = "plan", isi = "Sudah diberi nebulisasi salbutamol 1 kali", ada = true, bukti = "Tadi sudah dinebul salbutamol sekali" },
+  { bagian = "plan", isi = "Hindari debu", ada = true, bukti = "Hindari debu" },
+]
+tanda_vital = [
+  { nama = "laju napas", nilai = "22", satuan = "x/menit", bukti = "Napas 22" },
+  { nama = "saturasi oksigen", nilai = "97", satuan = "%", bukti = "saturasi 97 persen" },
+]
+diagnosis = [
+  { nama = "Asma eksaserbasi ringan", icd10 = "J45.9", jenis = "kerja", bukti = "Asma eksaserbasi ringan" },
+]
+obat = [
+  { nama = "salbutamol inhaler", dosis = "2 semprot", frekuensi = "tiap 4 jam bila sesak", instruksi = "bila sesak", bukti = "Salbutamol inhaler, dua semprot kalau sesak, paling sering tiap empat jam" },
+  { nama = "methylprednisolone", kekuatan = "4 mg", dosis = "1 tablet", frekuensi = "3x sehari", durasi = "5 hari", instruksi = "sesudah makan", bukti = "Methylprednisolone 4 miligram, tiga kali sehari satu tablet, lima hari, sesudah makan" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Sekar",
+]

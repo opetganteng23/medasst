@@ -1,0 +1,43 @@
+id = "PU-039"
+judul = "Obat bernama mirip saat rekonsiliasi"
+kesulitan = ["obat_mirip", "angka"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Obat dari rumah sakit dibawa, Bu Suryani?
+S1: Dibawa, Dok. Ini bisoprolol, ini satu lagi candesartan.
+S0: Bisoprolol 2,5 miligram pagi, candesartan 8 miligram malam. Masih rutin?
+S1: Rutin. Tapi yang captopril sudah distop dokter jantung gara-gara batuk.
+S0: Betul. Tensi 126 per 78, nadi 64. Tidak bengkak.
+S0: Hipertensinya terkontrol. Lanjutkan bisoprolol 2,5 miligram sekali sehari pagi dan candesartan 8 miligram sekali sehari malam, tiga puluh hari.
+S0: Captopril jangan diminum lagi. Kontrol sebulan lagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Captopril dihentikan karena batuk", ada = true, bukti = "yang captopril sudah distop dokter jantung gara-gara batuk" },
+  { bagian = "objective", isi = "Edema", ada = false, bukti = "Tidak bengkak" },
+  { bagian = "plan", isi = "Kontrol 1 bulan lagi", ada = true, bukti = "Kontrol sebulan lagi" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "126/78", satuan = "mmHg", bukti = "Tensi 126 per 78" },
+  { nama = "nadi", nilai = "64", satuan = "x/menit", bukti = "nadi 64" },
+]
+diagnosis = [
+  { nama = "Hipertensi terkontrol", icd10 = "I10", jenis = "kerja", bukti = "Hipertensinya terkontrol" },
+]
+obat = [
+  { nama = "bisoprolol", kekuatan = "2,5 mg", frekuensi = "1x sehari", durasi = "30 hari", instruksi = "pagi", bukti = "Lanjutkan bisoprolol 2,5 miligram sekali sehari pagi dan candesartan 8 miligram sekali sehari malam, tiga puluh hari" },
+  { nama = "candesartan", kekuatan = "8 mg", frekuensi = "1x sehari", durasi = "30 hari", instruksi = "malam", bukti = "Lanjutkan bisoprolol 2,5 miligram sekali sehari pagi dan candesartan 8 miligram sekali sehari malam, tiga puluh hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "captopril sebagai resep",
+]
+identitas = [
+  "Suryani",
+]

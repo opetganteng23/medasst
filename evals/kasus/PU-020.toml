@@ -1,0 +1,44 @@
+id = "PU-020"
+judul = "Vertigo berputar saat menoleh"
+kesulitan = ["obat_mirip", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Pusingnya berputar atau melayang, Bu Hartini?
+S1: Berputar, Dok, kalau nengok ke kanan atau bangun tidur. Sebentar, semenitan.
+S0: Telinga berdenging? Pendengaran berkurang?
+S1: Enggak dua-duanya.
+S0: Bicara pelo, lemah sebelah?
+S1: Enggak.
+S0: Dix-Hallpike positif kanan. Tensi 135 per 85.
+S0: Ini BPPV, vertigo posisi. Tadi sudah saya lakukan manuver Epley.
+S0: Betahistine 6 miligram, tiga kali sehari satu tablet, lima hari.
+S0: Bangun dari tempat tidur pelan-pelan, jangan nyetir dulu.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Pusing berputar sekitar 1 menit saat menoleh atau bangun", ada = true, bukti = "Berputar, Dok, kalau nengok ke kanan atau bangun tidur" },
+  { bagian = "subjective", isi = "Tinitus atau pendengaran berkurang", ada = false, bukti = "Enggak dua-duanya" },
+  { bagian = "objective", isi = "Dix-Hallpike positif kanan", ada = true, bukti = "Dix-Hallpike positif kanan" },
+  { bagian = "plan", isi = "Manuver Epley sudah dilakukan", ada = true, bukti = "Tadi sudah saya lakukan manuver Epley" },
+  { bagian = "plan", isi = "Jangan menyetir dulu", ada = true, bukti = "jangan nyetir dulu" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "135/85", satuan = "mmHg", bukti = "Tensi 135 per 85" },
+]
+diagnosis = [
+  { nama = "BPPV", icd10 = "H81.1", jenis = "kerja", bukti = "Ini BPPV" },
+]
+obat = [
+  { nama = "betahistine", kekuatan = "6 mg", dosis = "1 tablet", frekuensi = "3x sehari", durasi = "5 hari", bukti = "Betahistine 6 miligram, tiga kali sehari satu tablet, lima hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Hartini",
+]

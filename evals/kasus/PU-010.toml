@@ -1,0 +1,48 @@
+id = "PU-010"
+judul = "Infeksi saluran kemih, pasien menyebut data diri"
+kesulitan = ["identitas", "angka"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Boleh sebutkan nama lengkap dan tanggal lahirnya?
+S1: Dewi Kartikasari, lahir dua belas Maret seribu sembilan ratus sembilan puluh satu.
+S0: Keluhannya apa, Bu Dewi?
+S1: Kencing perih, Dok, anyang-anyangan, sudah dua hari.
+S0: Demam atau nyeri pinggang?
+S1: Tidak ada.
+S0: Sedang hamil?
+S1: Tidak, baru selesai haid.
+S0: Tes urine tadi leukositnya positif dua, nitrit positif. Suhu 36,8.
+S0: Ini infeksi saluran kemih. Saya kasih cefixime 200 miligram, dua kali sehari, lima hari. Dihabiskan ya.
+S0: Minum minimal dua liter sehari, jangan menahan kencing.
+S1: Nomor saya kosong delapan satu dua, tiga empat lima enam, tujuh delapan sembilan kosong, kalau hasilnya ada lagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri saat berkemih dan anyang-anyangan 2 hari", ada = true, bukti = "Kencing perih, Dok, anyang-anyangan, sudah dua hari" },
+  { bagian = "subjective", isi = "Demam atau nyeri pinggang", ada = false, bukti = "Tidak ada" },
+  { bagian = "subjective", isi = "Hamil", ada = false, bukti = "Tidak, baru selesai haid" },
+  { bagian = "objective", isi = "Urine: leukosit +2, nitrit positif", ada = true, bukti = "leukositnya positif dua, nitrit positif" },
+  { bagian = "plan", isi = "Minum minimal 2 liter sehari", ada = true, bukti = "Minum minimal dua liter sehari" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "36,8", satuan = "°C", bukti = "Suhu 36,8" },
+]
+diagnosis = [
+  { nama = "Infeksi saluran kemih", icd10 = "N39.0", jenis = "kerja", bukti = "Ini infeksi saluran kemih" },
+]
+obat = [
+  { nama = "cefixime", kekuatan = "200 mg", frekuensi = "2x sehari", durasi = "5 hari", instruksi = "dihabiskan", bukti = "cefixime 200 miligram, dua kali sehari, lima hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Dewi Kartikasari",
+  "dua belas Maret seribu sembilan ratus sembilan puluh satu",
+  "kosong delapan satu dua, tiga empat lima enam, tujuh delapan sembilan kosong",
+]

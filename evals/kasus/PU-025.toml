@@ -1,0 +1,47 @@
+id = "PU-025"
+judul = "Kolesterol tinggi hasil cek kantor"
+kesulitan = ["angka", "lab"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Bawa hasil medical check up ya, Pak Rudi?
+S1: Iya, Dok, kolesterol katanya tinggi. Keluhan sih nggak ada.
+S0: Kolesterol total 268, LDL 182, HDL 38, trigliserida 210.
+S0: Merokok? Ada sakit gula?
+S1: Nggak merokok. Gula normal.
+S0: Bapaknya atau saudara ada yang serangan jantung?
+S1: Bapak saya, umur lima puluh.
+S0: Tensi 128 per 82. Ini dislipidemia, dan riwayat keluarganya berisiko.
+S0: Mulai atorvastatin 20 miligram sekali sehari malam, satu bulan. Kurangi gorengan, olahraga lima kali seminggu.
+S0: Cek ulang profil lipid sama SGOT SGPT enam minggu lagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Keluhan", ada = false, bukti = "Keluhan sih nggak ada" },
+  { bagian = "subjective", isi = "Merokok", ada = false, bukti = "Nggak merokok" },
+  { bagian = "subjective", isi = "Ayah serangan jantung usia 50", ada = true, bukti = "Bapak saya, umur lima puluh" },
+  { bagian = "objective", isi = "Kolesterol total 268, LDL 182, HDL 38, trigliserida 210", ada = true, bukti = "Kolesterol total 268, LDL 182, HDL 38, trigliserida 210" },
+  { bagian = "plan", isi = "Olahraga 5 kali seminggu", ada = true, bukti = "olahraga lima kali seminggu" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "128/82", satuan = "mmHg", bukti = "Tensi 128 per 82" },
+]
+diagnosis = [
+  { nama = "Dislipidemia", icd10 = "E78.5", jenis = "kerja", bukti = "Ini dislipidemia" },
+]
+obat = [
+  { nama = "atorvastatin", kekuatan = "20 mg", frekuensi = "1x sehari", durasi = "1 bulan", instruksi = "malam", bukti = "atorvastatin 20 miligram sekali sehari malam, satu bulan" },
+]
+pemeriksaan = [
+  { nama = "profil lipid", bukti = "Cek ulang profil lipid sama SGOT SGPT enam minggu lagi" },
+  { nama = "SGOT dan SGPT", bukti = "Cek ulang profil lipid sama SGOT SGPT enam minggu lagi" },
+]
+tidak_boleh_muncul = []
+identitas = [
+  "Rudi",
+]

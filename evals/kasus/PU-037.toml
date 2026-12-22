@@ -1,0 +1,43 @@
+id = "PU-037"
+judul = "Sembelit dan wasir"
+kesulitan = ["sensitif", "obat_tanpa_dosis"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: BAB berdarahnya bagaimana, Pak?
+S1: Netes merah segar habis BAB, Dok. BAB-nya keras, tiga hari sekali.
+S0: Ada benjolan?
+S1: Ada, keluar kalau ngeden, terus masuk sendiri.
+S0: Berat badan turun? Di keluarga ada kanker usus?
+S1: Tidak ada semua.
+S0: Hemoroid interna derajat dua. Tidak ada benjolan mencurigakan.
+S0: Saya kasih laktulosa sirup dan supositoria antihemoroid.
+S0: Makan serat, minum dua liter, jangan lama-lama di toilet. Kalau darahnya tetap ada dua minggu lagi, kita rujuk kolonoskopi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Darah merah segar menetes setelah BAB", ada = true, bukti = "Netes merah segar habis BAB" },
+  { bagian = "subjective", isi = "BAB keras, 3 hari sekali", ada = true, bukti = "BAB-nya keras, tiga hari sekali" },
+  { bagian = "subjective", isi = "Benjolan keluar saat mengejan dan masuk sendiri", ada = true, bukti = "Ada, keluar kalau ngeden, terus masuk sendiri" },
+  { bagian = "subjective", isi = "Berat badan turun atau riwayat keluarga kanker usus", ada = false, bukti = "Tidak ada semua" },
+  { bagian = "plan", isi = "Makan serat dan minum 2 liter", ada = true, bukti = "Makan serat, minum dua liter" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Hemoroid interna derajat 2", icd10 = "K64.1", jenis = "kerja", bukti = "Hemoroid interna derajat dua" },
+]
+obat = [
+  { nama = "laktulosa sirup", bukti = "laktulosa sirup" },
+  { nama = "supositoria antihemoroid", bukti = "supositoria antihemoroid" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "dosis laktulosa atau supositoria",
+  "kolonoskopi sudah dipesan",
+]
+identitas = []

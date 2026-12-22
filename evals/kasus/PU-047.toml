@@ -1,0 +1,46 @@
+id = "PU-047"
+judul = "Pasien menolak antibiotik suntik dan bertentangan soal alergi"
+kesulitan = ["bertentangan", "alergi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Ada alergi obat, Bu Endang?
+S1: Nggak ada, Dok.
+S2: Lho, Ibu kan pernah gatal-gatal habis minum cotrimoxazole.
+S1: Itu kayaknya karena makanan deh.
+S0: Saya catat sebagai kemungkinan alergi cotrimoxazole, belum pasti ya.
+S0: Sekarang bisulnya di mana?
+S1: Ketiak kanan, tiga hari, bengkak nyeri.
+S0: Benjolan dua senti, merah, sudah bernanah. Ini abses ketiak kanan. Saya insisi sedikit ya.
+S1: Boleh, asal jangan disuntik antibiotik, Dok.
+S0: Tidak, cukup diminum. Clindamycin 300 miligram, tiga kali sehari, lima hari. Kontrol lusa ganti perban.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+S2 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Kemungkinan alergi cotrimoxazole, belum pasti", ada = true, bukti = "Ibu kan pernah gatal-gatal habis minum cotrimoxazole" },
+  { bagian = "subjective", isi = "Benjolan nyeri di ketiak kanan 3 hari", ada = true, bukti = "Ketiak kanan, tiga hari, bengkak nyeri" },
+  { bagian = "objective", isi = "Benjolan 2 cm, merah, bernanah", ada = true, bukti = "Benjolan dua senti, merah, sudah bernanah" },
+  { bagian = "plan", isi = "Insisi abses", ada = true, bukti = "Saya insisi sedikit" },
+  { bagian = "plan", isi = "Kontrol lusa untuk ganti perban", ada = true, bukti = "Kontrol lusa ganti perban" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Abses ketiak kanan", icd10 = "L02.4", jenis = "kerja", bukti = "Ini abses ketiak kanan" },
+]
+obat = [
+  { nama = "clindamycin", kekuatan = "300 mg", frekuensi = "3x sehari", durasi = "5 hari", bukti = "Clindamycin 300 miligram, tiga kali sehari, lima hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "tidak ada alergi obat tanpa penanda perlu konfirmasi",
+  "cotrimoxazole sebagai resep",
+]
+identitas = [
+  "Endang",
+]

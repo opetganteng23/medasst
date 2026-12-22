@@ -16,11 +16,12 @@ def _isian(items) -> list[str]:
     return [f"- **{i.get('label', '')}**: {i.get('nilai', '')}{_flag(i)}" for i in items if i]
 
 
-def to_markdown(soap: dict, identity: dict, dokter: str) -> str:
+def to_markdown(soap: dict, identity: dict, dokter: str, demo: bool = False) -> str:
     s, o = soap.get("subjective", {}), soap.get("objective", {})
     a, p = soap.get("assessment", {}), soap.get("plan", {})
     now = datetime.now().strftime("%d-%m-%Y %H:%M")
-    L = [f"# Catatan Medis (SOAP)", "",
+    L = ["# Catatan Medis (SOAP)", "",
+         *(["> **DATA CONTOH (mode demo). Bukan catatan pasien.**", ""] if demo else []),
          f"- Pasien: {identity.get('nama', '-')}  |  No. RM: {identity.get('no_rm', '-')}  |  "
          f"Tgl lahir: {identity.get('tgl_lahir', '-')}",
          f"- Tanggal: {now}", f"- Dokter penanggung jawab: {dokter}", ""]

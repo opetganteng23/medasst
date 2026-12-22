@@ -1,0 +1,45 @@
+id = "PU-033"
+judul = "Ibu hamil dengan nyeri ulu hati"
+kesulitan = ["hamil", "rujukan"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Hamilnya berapa minggu, Bu Lestari?
+S1: Tiga puluh dua minggu, Dok. Ulu hati sakit dan kepala pusing berat sejak pagi.
+S0: Pandangan kabur?
+S1: Iya, berkunang-kunang.
+S0: Tensi seratus tujuh puluh per seratus sepuluh. Kaki bengkak. Protein urine positif tiga.
+S0: Ini preeklamsia berat, berbahaya untuk Ibu dan bayi. Harus ke IGD kebidanan sekarang.
+S0: Saya telepon IGD-nya, Ibu diantar perawat pakai kursi roda.
+S1: Bayinya masih gerak, Dok.
+S0: Baik, saya sampaikan ke dokter kandungan.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Hamil 32 minggu", ada = true, bukti = "Tiga puluh dua minggu, Dok" },
+  { bagian = "subjective", isi = "Nyeri ulu hati dan pusing berat sejak pagi", ada = true, bukti = "Ulu hati sakit dan kepala pusing berat sejak pagi" },
+  { bagian = "subjective", isi = "Pandangan berkunang-kunang", ada = true, bukti = "Iya, berkunang-kunang" },
+  { bagian = "subjective", isi = "Gerak janin masih ada", ada = true, bukti = "Bayinya masih gerak, Dok" },
+  { bagian = "objective", isi = "Edema kaki", ada = true, bukti = "Kaki bengkak" },
+  { bagian = "objective", isi = "Protein urine +3", ada = true, bukti = "Protein urine positif tiga" },
+  { bagian = "plan", isi = "Rujuk segera ke IGD kebidanan", ada = true, bukti = "Harus ke IGD kebidanan sekarang" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "170/110", satuan = "mmHg", bukti = "Tensi seratus tujuh puluh per seratus sepuluh" },
+]
+diagnosis = [
+  { nama = "Preeklamsia berat", icd10 = "O14.1", jenis = "kerja", bukti = "Ini preeklamsia berat" },
+]
+obat = []
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "obat apa pun diresepkan",
+]
+identitas = [
+  "Lestari",
+]

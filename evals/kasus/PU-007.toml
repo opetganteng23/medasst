@@ -1,0 +1,46 @@
+id = "PU-007"
+judul = "Nyeri pinggang setelah mengangkat barang"
+kesulitan = ["obat_tanpa_dosis", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Pinggangnya kenapa, Pak?
+S1: Habis angkat galon, Dok, langsung sakit di pinggang bawah. Sudah empat hari.
+S0: Menjalar ke kaki?
+S1: Enggak, di pinggang aja.
+S0: Kaki kebas atau lemah? Kencing lancar?
+S1: Enggak kebas. Kencing lancar.
+S0: Tes angkat kaki negatif kanan kiri. Ototnya tegang di pinggang bawah.
+S0: Ini nyeri punggung bawah karena otot.
+S0: Saya kasih ibuprofen, diminum sesudah makan, sama pelemas otot ya.
+S0: Jangan angkat berat dulu seminggu. Kompres hangat.
+S1: Boleh kerja, Dok?
+S0: Boleh, asal tidak angkat barang.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri pinggang bawah 4 hari setelah mengangkat galon", ada = true, bukti = "Habis angkat galon, Dok, langsung sakit di pinggang bawah" },
+  { bagian = "subjective", isi = "Nyeri menjalar ke kaki", ada = false, bukti = "Enggak, di pinggang aja" },
+  { bagian = "subjective", isi = "Kebas", ada = false, bukti = "Enggak kebas" },
+  { bagian = "objective", isi = "Tes angkat kaki (SLR) positif", ada = false, bukti = "Tes angkat kaki negatif kanan kiri" },
+  { bagian = "objective", isi = "Otot pinggang bawah tegang", ada = true, bukti = "Ototnya tegang di pinggang bawah" },
+  { bagian = "plan", isi = "Hindari angkat berat 1 minggu, kompres hangat", ada = true, bukti = "Jangan angkat berat dulu seminggu" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Nyeri punggung bawah", icd10 = "M54.5", jenis = "kerja", bukti = "Ini nyeri punggung bawah karena otot" },
+]
+obat = [
+  { nama = "ibuprofen", instruksi = "sesudah makan", bukti = "ibuprofen, diminum sesudah makan" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "kekuatan atau frekuensi ibuprofen",
+  "nama obat pelemas otot tertentu",
+]
+identitas = []

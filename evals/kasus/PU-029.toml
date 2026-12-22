@@ -1,0 +1,40 @@
+id = "PU-029"
+judul = "Luka robek di betis dan suntik tetanus"
+kesulitan = ["tindakan", "angka"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Kena apa kakinya, Pak Joni?
+S1: Seng, Dok, sejam yang lalu di proyek.
+S0: Terakhir suntik tetanus?
+S1: Nggak ingat, udah lama banget.
+S0: Luka robek betis kiri empat senti, tepi rata, tidak ada tulang atau urat kena. Darah sudah berhenti.
+S0: Saya bersihkan, bius lokal, lalu jahit lima jahitan. Suntik tetanus toksoid juga ya.
+S0: Cefadroxil 500 miligram dua kali sehari, lima hari. Asam mefenamat 500, tiga kali sehari sesudah makan kalau nyeri.
+S0: Ganti perban tiap dua hari, jahitan dibuka hari kesepuluh.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Luka terkena seng 1 jam lalu", ada = true, bukti = "Seng, Dok, sejam yang lalu di proyek" },
+  { bagian = "subjective", isi = "Tidak ingat suntik tetanus terakhir", ada = true, bukti = "Nggak ingat, udah lama banget" },
+  { bagian = "objective", isi = "Luka robek betis kiri 4 cm tanpa cedera tulang atau tendon", ada = true, bukti = "Luka robek betis kiri empat senti, tepi rata, tidak ada tulang atau urat kena" },
+  { bagian = "plan", isi = "Luka dijahit 5 jahitan dengan bius lokal", ada = true, bukti = "bius lokal, lalu jahit lima jahitan" },
+  { bagian = "plan", isi = "Suntik tetanus toksoid", ada = true, bukti = "Suntik tetanus toksoid juga" },
+  { bagian = "plan", isi = "Buka jahitan hari ke-10", ada = true, bukti = "jahitan dibuka hari kesepuluh" },
+]
+tanda_vital = []
+diagnosis = []
+obat = [
+  { nama = "cefadroxil", kekuatan = "500 mg", frekuensi = "2x sehari", durasi = "5 hari", bukti = "Cefadroxil 500 miligram dua kali sehari, lima hari" },
+  { nama = "asam mefenamat", kekuatan = "500 mg", frekuensi = "3x sehari", instruksi = "sesudah makan, bila nyeri", bukti = "Asam mefenamat 500, tiga kali sehari sesudah makan kalau nyeri" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Joni",
+]

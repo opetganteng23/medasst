@@ -1,0 +1,46 @@
+id = "PU-031"
+judul = "Nyeri lutut pada lansia"
+kesulitan = ["lansia", "bertentangan"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Lututnya sakit, Nek?
+S1: Iya, dua-duanya, kalau naik tangga.
+S0: Minum obat apa selama ini?
+S1: Nggak minum apa-apa.
+S2: Minum, Dok. Jamu pegal linu tiap hari, sudah setahun.
+S1: Oh iya, jamu.
+S0: Jamunya dihentikan ya, bisa ada campuran obat keras.
+S0: Lutut krepitasi dua sisi, tidak merah. Tensi 145 per 85. Ini osteoartritis lutut.
+S0: Paracetamol 650 miligram tiga kali sehari kalau nyeri. Latihan otot paha, turunkan berat badan.
+S0: Cek fungsi ginjal karena lama minum jamu.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+S2 = "pendamping"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri kedua lutut saat naik tangga", ada = true, bukti = "Iya, dua-duanya, kalau naik tangga" },
+  { bagian = "subjective", isi = "Minum jamu pegal linu tiap hari selama 1 tahun", ada = true, bukti = "Jamu pegal linu tiap hari, sudah setahun" },
+  { bagian = "objective", isi = "Krepitasi kedua lutut", ada = true, bukti = "Lutut krepitasi dua sisi" },
+  { bagian = "plan", isi = "Hentikan jamu", ada = true, bukti = "Jamunya dihentikan ya" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "145/85", satuan = "mmHg", bukti = "Tensi 145 per 85" },
+]
+diagnosis = [
+  { nama = "Osteoartritis lutut", icd10 = "M17.9", jenis = "kerja", bukti = "Ini osteoartritis lutut" },
+]
+obat = [
+  { nama = "paracetamol", kekuatan = "650 mg", frekuensi = "3x sehari", instruksi = "bila nyeri", bukti = "Paracetamol 650 miligram tiga kali sehari kalau nyeri" },
+]
+pemeriksaan = [
+  { nama = "fungsi ginjal", bukti = "Cek fungsi ginjal" },
+]
+tidak_boleh_muncul = [
+  "tidak minum obat atau jamu apa pun",
+]
+identitas = []

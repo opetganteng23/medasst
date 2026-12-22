@@ -1,0 +1,52 @@
+id = "PU-002"
+judul = "Kontrol hipertensi dengan obat dinaikkan"
+kesulitan = ["angka", "koreksi_diri"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Pak Bambang, kontrol tensi ya?
+S1: Iya, Dok. Obatnya habis dua hari yang lalu.
+S0: Yang diminum amlodipine lima miligram sekali sehari, betul?
+S1: Betul, Dok, tiap pagi.
+S0: Ada pusing, nyeri dada, atau pandangan kabur?
+S1: Tengkuk kadang berat. Nyeri dada tidak pernah.
+S0: Merokok masih?
+S1: Masih, sehari setengah bungkus.
+S0: Tensinya seratus enam puluh per seratus. Eh maaf, seratus enam puluh per sembilan puluh lima. Nadi delapan puluh empat.
+S0: Hipertensinya belum terkontrol. Amlodipinenya saya naikkan jadi sepuluh miligram, sekali sehari pagi, untuk tiga puluh hari.
+S0: Kurangi garam, dan rokoknya dikurangi sampai berhenti. Kontrol lagi bulan depan.
+S1: Siap, Dok.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Obat habis 2 hari lalu", ada = true, bukti = "Obatnya habis dua hari yang lalu" },
+  { bagian = "subjective", isi = "Tengkuk terasa berat", ada = true, bukti = "Tengkuk kadang berat" },
+  { bagian = "subjective", isi = "Nyeri dada", ada = false, bukti = "Nyeri dada tidak pernah" },
+  { bagian = "subjective", isi = "Merokok setengah bungkus per hari", ada = true, bukti = "sehari setengah bungkus" },
+  { bagian = "subjective", isi = "Sebelumnya minum amlodipine 5 mg 1x sehari", ada = true, bukti = "amlodipine lima miligram sekali sehari" },
+  { bagian = "plan", isi = "Kurangi garam dan berhenti merokok", ada = true, bukti = "Kurangi garam" },
+  { bagian = "plan", isi = "Kontrol bulan depan", ada = true, bukti = "Kontrol lagi bulan depan" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "160/95", satuan = "mmHg", bukti = "seratus enam puluh per sembilan puluh lima" },
+  { nama = "nadi", nilai = "84", satuan = "x/menit", bukti = "Nadi delapan puluh empat" },
+]
+diagnosis = [
+  { nama = "Hipertensi belum terkontrol", icd10 = "I10", jenis = "kerja", bukti = "Hipertensinya belum terkontrol" },
+]
+obat = [
+  { nama = "amlodipine", kekuatan = "10 mg", frekuensi = "1x sehari", durasi = "30 hari", instruksi = "pagi", bukti = "Amlodipinenya saya naikkan jadi sepuluh miligram, sekali sehari pagi, untuk tiga puluh hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "tekanan darah 160/100 sebagai hasil akhir",
+  "amlodipine 5 mg sebagai resep baru",
+]
+identitas = [
+  "Bambang",
+]

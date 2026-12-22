@@ -1,0 +1,46 @@
+id = "PU-009"
+judul = "Sakit kepala tegang"
+kesulitan = ["campur_bahasa", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Hai, Kak Nadia. Apa yang dirasain?
+S1: Kepala saya kayak diikat, Dok, dua-duanya sisi, udah seminggu on and off.
+S0: Ada mual, silau kalau lihat cahaya?
+S1: Nggak ada mual, nggak silau juga.
+S0: Tidurnya gimana?
+S1: Lagi deadline, paling tidur empat jam.
+S0: Tensi 118 per 76. Pemeriksaan saraf normal.
+S0: Ini tension type headache, dipicu stres dan kurang tidur.
+S0: Boleh minum paracetamol 500, dua tablet kalau sakit, maksimal tiga kali sehari.
+S0: Tidur minimal tujuh jam, istirahat dari layar tiap satu jam.
+S0: Kalau sakit kepalanya mendadak hebat, muntah, atau lemah sebelah badan, langsung ke IGD.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri kepala seperti diikat di kedua sisi, 1 minggu hilang timbul", ada = true, bukti = "Kepala saya kayak diikat" },
+  { bagian = "subjective", isi = "Mual", ada = false, bukti = "Nggak ada mual" },
+  { bagian = "subjective", isi = "Fotofobia", ada = false, bukti = "nggak silau juga" },
+  { bagian = "subjective", isi = "Tidur 4 jam", ada = true, bukti = "paling tidur empat jam" },
+  { bagian = "objective", isi = "Pemeriksaan saraf normal", ada = true, bukti = "Pemeriksaan saraf normal" },
+  { bagian = "plan", isi = "Tidur minimal 7 jam", ada = true, bukti = "Tidur minimal tujuh jam" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "118/76", satuan = "mmHg", bukti = "Tensi 118 per 76" },
+]
+diagnosis = [
+  { nama = "Tension type headache", icd10 = "G44.2", jenis = "kerja", bukti = "Ini tension type headache" },
+]
+obat = [
+  { nama = "paracetamol", kekuatan = "500 mg", dosis = "2 tablet", frekuensi = "maksimal 3x sehari", instruksi = "bila sakit", bukti = "paracetamol 500, dua tablet kalau sakit, maksimal tiga kali sehari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = [
+  "Nadia",
+]

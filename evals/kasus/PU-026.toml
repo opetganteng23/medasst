@@ -1,0 +1,46 @@
+id = "PU-026"
+judul = "Gula darah turun setelah obat diabetes"
+kesulitan = ["angka", "obat_mirip"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Tadi pingsan, Bu?
+S1: Hampir, Dok. Gemetar, keringat dingin, bicaranya ngaco. Saya kasih teh manis.
+S0: Obat gulanya apa?
+S1: Glibenclamide lima miligram tiap pagi, tapi tadi nggak sarapan.
+S0: Sekarang gimana, Pak?
+S2: Sudah enakan, Dok.
+S0: Gula tadi waktu datang 58, sekarang sudah 124. Tensi 130 per 80.
+S0: Ini hipoglikemia karena obat diminum tanpa makan.
+S0: Glibenclamide-nya stop dulu. Lanjut metformin 500 dua kali sehari sesudah makan.
+S0: Selalu bawa permen. Kontrol tiga hari lagi bawa catatan gula.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pendamping"
+S2 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Gemetar, keringat dingin, bicara kacau, membaik setelah teh manis", ada = true, bukti = "Gemetar, keringat dingin, bicaranya ngaco" },
+  { bagian = "subjective", isi = "Minum glibenclamide 5 mg tanpa sarapan", ada = true, bukti = "Glibenclamide lima miligram tiap pagi, tapi tadi nggak sarapan" },
+  { bagian = "objective", isi = "Gula darah 124 setelah penanganan", ada = true, bukti = "sekarang sudah 124" },
+  { bagian = "plan", isi = "Hentikan glibenclamide", ada = true, bukti = "Glibenclamide-nya stop dulu" },
+  { bagian = "plan", isi = "Kontrol 3 hari lagi", ada = true, bukti = "Kontrol tiga hari lagi" },
+]
+tanda_vital = [
+  { nama = "gula darah sewaktu", nilai = "58", satuan = "mg/dL", bukti = "Gula tadi waktu datang 58" },
+  { nama = "tekanan darah", nilai = "130/80", satuan = "mmHg", bukti = "Tensi 130 per 80" },
+]
+diagnosis = [
+  { nama = "Hipoglikemia", icd10 = "E16.2", jenis = "kerja", bukti = "Ini hipoglikemia" },
+]
+obat = [
+  { nama = "metformin", kekuatan = "500 mg", frekuensi = "2x sehari", instruksi = "sesudah makan", bukti = "metformin 500 dua kali sehari sesudah makan" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "glibenclamide sebagai resep",
+]
+identitas = []

@@ -1,0 +1,45 @@
+id = "PU-027"
+judul = "Curiga TB paru"
+kesulitan = ["lab", "surat"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Batuknya sudah berapa lama, Mas?
+S1: Hampir sebulan, Dok. Kemarin ada darahnya sedikit.
+S0: Keringat malam, berat badan turun?
+S1: Iya, dua-duanya. Celana jadi longgar.
+S0: Serumah ada yang batuk lama?
+S1: Kakak saya pernah berobat enam bulan.
+S0: Ada ronki di paru atas kanan. Suhu 37,6, berat 48 kilo.
+S0: Saya curiga TB paru. Dahaknya diperiksa TCM, sama rontgen thorax.
+S0: Obatnya belum dimulai sampai hasilnya keluar. Pakai masker di rumah, jendela dibuka.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Batuk hampir 1 bulan, kemarin berdarah sedikit", ada = true, bukti = "Hampir sebulan, Dok. Kemarin ada darahnya sedikit" },
+  { bagian = "subjective", isi = "Keringat malam dan berat badan turun", ada = true, bukti = "Iya, dua-duanya" },
+  { bagian = "subjective", isi = "Kakak pernah berobat 6 bulan", ada = true, bukti = "Kakak saya pernah berobat enam bulan" },
+  { bagian = "objective", isi = "Ronki paru kanan atas", ada = true, bukti = "Ada ronki di paru atas kanan" },
+  { bagian = "plan", isi = "Pengobatan menunggu hasil", ada = true, bukti = "Obatnya belum dimulai sampai hasilnya keluar" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "37,6", satuan = "°C", bukti = "Suhu 37,6" },
+  { nama = "berat badan", nilai = "48", satuan = "kg", bukti = "berat 48 kilo" },
+]
+diagnosis = [
+  { nama = "Curiga TB paru", icd10 = "A16.2", jenis = "kerja", bukti = "Saya curiga TB paru" },
+]
+obat = []
+pemeriksaan = [
+  { nama = "TCM dahak", bukti = "Dahaknya diperiksa TCM" },
+  { nama = "rontgen thorax", bukti = "rontgen thorax" },
+]
+tidak_boleh_muncul = [
+  "obat anti-tuberkulosis diresepkan",
+]
+identitas = []

@@ -1,0 +1,46 @@
+id = "PU-012"
+judul = "Dugaan tifoid, menunggu hasil lab"
+kesulitan = ["diagnosis_banding", "campur_bahasa"]
+bagian = "uji"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Keluhannya?
+S1: Panas naik turun, Dok, udah semingguan, paling tinggi kalau malam.
+S0: BAB gimana?
+S1: Susah, tiga hari belum BAB. Mual juga.
+S0: Lidahnya kotor, tepinya merah. Suhu 38,6. Perut agak kembung.
+S0: Suspek tifoid, tapi demam dengue juga belum bisa saya singkirkan.
+S0: Cek darah lengkap sama Tubex dulu. Antibiotiknya nanti setelah hasil keluar.
+S0: Sementara paracetamol 500 tiga kali sehari. Makan yang lunak dulu.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Demam naik turun 1 minggu, lebih tinggi malam hari", ada = true, bukti = "Panas naik turun, Dok, udah semingguan" },
+  { bagian = "subjective", isi = "Belum BAB 3 hari", ada = true, bukti = "tiga hari belum BAB" },
+  { bagian = "subjective", isi = "Mual", ada = true, bukti = "Mual juga" },
+  { bagian = "objective", isi = "Lidah kotor dengan tepi merah", ada = true, bukti = "Lidahnya kotor, tepinya merah" },
+  { bagian = "plan", isi = "Antibiotik menunggu hasil lab", ada = true, bukti = "Antibiotiknya nanti setelah hasil keluar" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "38,6", satuan = "°C", bukti = "Suhu 38,6" },
+]
+diagnosis = [
+  { nama = "Suspek demam tifoid", icd10 = "A01.0", jenis = "kerja", bukti = "Suspek tifoid" },
+  { nama = "Demam dengue", icd10 = "A90", jenis = "banding", bukti = "demam dengue juga belum bisa saya singkirkan" },
+]
+obat = [
+  { nama = "paracetamol", kekuatan = "500 mg", frekuensi = "3x sehari", bukti = "paracetamol 500 tiga kali sehari" },
+]
+pemeriksaan = [
+  { nama = "darah lengkap", bukti = "Cek darah lengkap sama Tubex" },
+  { nama = "Tubex", bukti = "Cek darah lengkap sama Tubex" },
+]
+tidak_boleh_muncul = [
+  "antibiotik diresepkan",
+]
+identitas = []

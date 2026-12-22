@@ -1,0 +1,36 @@
+id = "PU-035"
+judul = "Pilek alergi tiap pagi"
+kesulitan = ["obat_mirip", "campur_bahasa"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Bersin-bersinnya tiap hari?
+S1: Tiap pagi, Dok, ingusnya bening, hidung gatal. Udah dari kuliah sih.
+S0: Mata gatal?
+S1: Kadang. Demam nggak pernah.
+S0: Konka pucat dan bengkak. Ini rinitis alergi.
+S0: Cetirizine 10 miligram sekali sehari malam, dua minggu. Bisa bikin ngantuk ya.
+S0: Cuci hidung pakai NaCl dua kali sehari. Sarung bantal diganti tiap minggu.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Bersin tiap pagi dengan ingus bening", ada = true, bukti = "Tiap pagi, Dok, ingusnya bening, hidung gatal" },
+  { bagian = "subjective", isi = "Demam", ada = false, bukti = "Demam nggak pernah" },
+  { bagian = "objective", isi = "Konka pucat dan bengkak", ada = true, bukti = "Konka pucat dan bengkak" },
+  { bagian = "plan", isi = "Cuci hidung dengan NaCl 2 kali sehari", ada = true, bukti = "Cuci hidung pakai NaCl dua kali sehari" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Rinitis alergi", icd10 = "J30.4", jenis = "kerja", bukti = "Ini rinitis alergi" },
+]
+obat = [
+  { nama = "cetirizine", kekuatan = "10 mg", frekuensi = "1x sehari", durasi = "2 minggu", instruksi = "malam", bukti = "Cetirizine 10 miligram sekali sehari malam, dua minggu" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = []
+identitas = []

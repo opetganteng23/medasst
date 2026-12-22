@@ -1,0 +1,43 @@
+id = "PU-013"
+judul = "Dispepsia, pasien meralat lama keluhan"
+kesulitan = ["koreksi_diri", "bertentangan"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Sudah berapa lama perutnya begah?
+S1: Dua minggu, Dok. Eh bukan, baru seminggu, habis Lebaran.
+S0: Perih atau kembung?
+S1: Kembung, cepat kenyang.
+S0: Turun berat badan? Susah menelan?
+S1: Nggak ada, Dok.
+S0: Perut lemas, tidak ada nyeri tekan. Ini dispepsia.
+S0: Domperidone 10 miligram tiga kali sehari satu tablet sebelum makan, lima hari. Antasida sirup kalau perlu.
+S0: Makan porsi kecil tapi sering, kurangi pedas dan santan.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Perut begah 1 minggu", ada = true, bukti = "baru seminggu, habis Lebaran" },
+  { bagian = "subjective", isi = "Kembung dan cepat kenyang", ada = true, bukti = "Kembung, cepat kenyang" },
+  { bagian = "subjective", isi = "Penurunan berat badan atau sulit menelan", ada = false, bukti = "Nggak ada, Dok" },
+  { bagian = "objective", isi = "Nyeri tekan perut", ada = false, bukti = "tidak ada nyeri tekan" },
+  { bagian = "plan", isi = "Makan porsi kecil tapi sering", ada = true, bukti = "Makan porsi kecil tapi sering" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Dispepsia", icd10 = "K30", jenis = "kerja", bukti = "Ini dispepsia" },
+]
+obat = [
+  { nama = "domperidone", kekuatan = "10 mg", dosis = "1 tablet", frekuensi = "3x sehari", durasi = "5 hari", instruksi = "sebelum makan", bukti = "Domperidone 10 miligram tiga kali sehari satu tablet sebelum makan, lima hari" },
+  { nama = "antasida", instruksi = "bila perlu", bukti = "Antasida sirup kalau perlu" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "keluhan sejak 2 minggu",
+  "dosis antasida",
+]
+identitas = []

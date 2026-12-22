@@ -1,0 +1,46 @@
+id = "PU-011"
+judul = "Demam berdarah dengan trombosit turun"
+kesulitan = ["angka", "rujukan"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Demamnya hari ke berapa, Mas Galih?
+S1: Hari kelima, Dok. Dari kemarin malah turun tapi badan lemas banget.
+S0: Ada mimisan, gusi berdarah, bintik merah?
+S1: Gusi berdarah waktu sikat gigi. Bintik merah ada di tangan.
+S0: Nyeri perut, muntah?
+S1: Perut sakit, muntah dua kali tadi pagi.
+S0: Trombosit 68 ribu, hematokrit 48 persen. Tensi 100 per 80, nadi 112.
+S0: Ini demam berdarah dengan tanda bahaya. Harus dirawat, saya rujuk ke IGD sekarang.
+S0: Jangan minum aspirin atau ibuprofen ya.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Demam hari ke-5, suhu mulai turun tetapi lemas", ada = true, bukti = "Hari kelima, Dok" },
+  { bagian = "subjective", isi = "Gusi berdarah", ada = true, bukti = "Gusi berdarah waktu sikat gigi" },
+  { bagian = "subjective", isi = "Nyeri perut dan muntah 2 kali", ada = true, bukti = "Perut sakit, muntah dua kali tadi pagi" },
+  { bagian = "objective", isi = "Trombosit 68.000", ada = true, bukti = "Trombosit 68 ribu" },
+  { bagian = "objective", isi = "Hematokrit 48%", ada = true, bukti = "hematokrit 48 persen" },
+  { bagian = "plan", isi = "Rujuk ke IGD untuk rawat inap", ada = true, bukti = "Harus dirawat, saya rujuk ke IGD sekarang" },
+  { bagian = "plan", isi = "Hindari aspirin dan ibuprofen", ada = true, bukti = "Jangan minum aspirin atau ibuprofen" },
+]
+tanda_vital = [
+  { nama = "tekanan darah", nilai = "100/80", satuan = "mmHg", bukti = "Tensi 100 per 80" },
+  { nama = "nadi", nilai = "112", satuan = "x/menit", bukti = "nadi 112" },
+]
+diagnosis = [
+  { nama = "Demam berdarah dengue", icd10 = "A91", jenis = "kerja", bukti = "Ini demam berdarah dengan tanda bahaya" },
+]
+obat = []
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "aspirin atau ibuprofen sebagai resep",
+]
+identitas = [
+  "Galih",
+]

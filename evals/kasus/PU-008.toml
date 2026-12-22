@@ -1,0 +1,55 @@
+id = "PU-008"
+judul = "Batuk berdahak dan curiga pneumonia"
+kesulitan = ["angka", "rujukan"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Batuknya sudah berapa lama, Pak Slamet?
+S1: Seminggu, Dok. Dahaknya kuning kehijauan, tiga hari ini demam menggigil.
+S0: Sesak?
+S1: Kalau naik tangga sesak.
+S0: Punya sakit lain? Gula, jantung?
+S1: Gula ada, minum metformin.
+S0: Suhu 39,1, nadi 108, napas 26, saturasi 93 persen. Tensi 130 per 80.
+S0: Ada ronki di paru kanan bawah.
+S0: Saya curiga pneumonia. Saya kirim rontgen thorax dan darah lengkap hari ini.
+S0: Karena saturasinya rendah dan ada gula, saya rujuk ke spesialis paru hari ini juga.
+S1: Harus dirawat, Dok?
+S0: Nanti dokter paru yang menentukan.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Batuk 1 minggu dengan dahak kuning kehijauan", ada = true, bukti = "Dahaknya kuning kehijauan" },
+  { bagian = "subjective", isi = "Demam menggigil 3 hari", ada = true, bukti = "tiga hari ini demam menggigil" },
+  { bagian = "subjective", isi = "Sesak saat naik tangga", ada = true, bukti = "Kalau naik tangga sesak" },
+  { bagian = "subjective", isi = "Riwayat diabetes, minum metformin", ada = true, bukti = "Gula ada, minum metformin" },
+  { bagian = "objective", isi = "Ronki paru kanan bawah", ada = true, bukti = "Ada ronki di paru kanan bawah" },
+  { bagian = "plan", isi = "Rujuk ke spesialis paru hari ini", ada = true, bukti = "saya rujuk ke spesialis paru hari ini juga" },
+]
+tanda_vital = [
+  { nama = "suhu", nilai = "39,1", satuan = "°C", bukti = "Suhu 39,1" },
+  { nama = "nadi", nilai = "108", satuan = "x/menit", bukti = "nadi 108" },
+  { nama = "laju napas", nilai = "26", satuan = "x/menit", bukti = "napas 26" },
+  { nama = "saturasi oksigen", nilai = "93", satuan = "%", bukti = "saturasi 93 persen" },
+  { nama = "tekanan darah", nilai = "130/80", satuan = "mmHg", bukti = "Tensi 130 per 80" },
+]
+diagnosis = [
+  { nama = "Curiga pneumonia", icd10 = "J18.9", jenis = "kerja", bukti = "Saya curiga pneumonia" },
+]
+obat = []
+pemeriksaan = [
+  { nama = "rontgen thorax", bukti = "rontgen thorax dan darah lengkap" },
+  { nama = "darah lengkap", bukti = "rontgen thorax dan darah lengkap" },
+]
+tidak_boleh_muncul = [
+  "rawat inap sudah diputuskan",
+  "antibiotik diresepkan",
+]
+identitas = [
+  "Slamet",
+]

@@ -1,0 +1,43 @@
+id = "PU-017"
+judul = "Asam urat menyerang jempol kaki"
+kesulitan = ["angka", "campur_bahasa"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Jempol kakinya merah begini sejak kapan, Pak?
+S1: Tadi malam, Dok. Kena selimut aja sakit.
+S0: Habis makan apa?
+S1: Kemarin kondangan, makan jeroan sama seafood.
+S0: Sebelumnya pernah?
+S1: Pernah tahun lalu, sama persis.
+S0: Asam uratnya 9,2. Sendinya bengkak, merah, hangat. Ini gout artritis akut.
+S0: Natrium diklofenak 50 miligram, dua kali sehari sesudah makan, lima hari.
+S0: Allopurinol belum saya mulai, tunggu serangannya reda dulu.
+S0: Hindari jeroan, seafood, sama minuman manis. Kontrol dua minggu lagi.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Nyeri jempol kaki sejak tadi malam", ada = true, bukti = "Tadi malam, Dok" },
+  { bagian = "subjective", isi = "Setelah makan jeroan dan seafood", ada = true, bukti = "makan jeroan sama seafood" },
+  { bagian = "subjective", isi = "Pernah serangan serupa tahun lalu", ada = true, bukti = "Pernah tahun lalu, sama persis" },
+  { bagian = "objective", isi = "Asam urat 9,2", ada = true, bukti = "Asam uratnya 9,2" },
+  { bagian = "objective", isi = "Sendi bengkak, merah, hangat", ada = true, bukti = "Sendinya bengkak, merah, hangat" },
+  { bagian = "plan", isi = "Kontrol 2 minggu lagi", ada = true, bukti = "Kontrol dua minggu lagi" },
+]
+tanda_vital = []
+diagnosis = [
+  { nama = "Artritis gout akut", icd10 = "M10.9", jenis = "kerja", bukti = "Ini gout artritis akut" },
+]
+obat = [
+  { nama = "natrium diklofenak", kekuatan = "50 mg", frekuensi = "2x sehari", durasi = "5 hari", instruksi = "sesudah makan", bukti = "Natrium diklofenak 50 miligram, dua kali sehari sesudah makan, lima hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "allopurinol sebagai resep",
+]
+identitas = []

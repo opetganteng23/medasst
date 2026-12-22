@@ -1,0 +1,46 @@
+id = "PU-041"
+judul = "Bronkitis akut pada perokok"
+kesulitan = ["angka", "negasi"]
+bagian = "pengembangan"
+tinjauan_dokter = "belum"
+naskah = '''
+S0: Batuk berapa hari, Pak Agus?
+S1: Lima hari, Dok, dahaknya putih. Demam enggak.
+S0: Rokok?
+S1: Sebungkus sehari, dari umur dua puluh. Sekarang empat puluh lima.
+S0: Ada ronki kasar, hilang setelah batuk. Saturasi 98 persen, napas 18.
+S0: Bronkitis akut. Ambroxol 30 miligram, tiga kali sehari satu tablet, lima hari.
+S0: Antibiotik belum perlu. Rokoknya tolong berhenti, bisa ikut klinik berhenti merokok.
+S0: Kalau dua minggu masih batuk, kita rontgen.
+'''
+
+[peran]
+S0 = "dokter"
+S1 = "pasien"
+
+[kunci]
+fakta = [
+  { bagian = "subjective", isi = "Batuk 5 hari dengan dahak putih", ada = true, bukti = "Lima hari, Dok, dahaknya putih" },
+  { bagian = "subjective", isi = "Demam", ada = false, bukti = "Demam enggak" },
+  { bagian = "subjective", isi = "Merokok 1 bungkus per hari sejak usia 20", ada = true, bukti = "Sebungkus sehari, dari umur dua puluh" },
+  { bagian = "objective", isi = "Ronki kasar yang hilang setelah batuk", ada = true, bukti = "Ada ronki kasar, hilang setelah batuk" },
+  { bagian = "plan", isi = "Berhenti merokok", ada = true, bukti = "Rokoknya tolong berhenti" },
+]
+tanda_vital = [
+  { nama = "saturasi oksigen", nilai = "98", satuan = "%", bukti = "Saturasi 98 persen" },
+  { nama = "laju napas", nilai = "18", satuan = "x/menit", bukti = "napas 18" },
+]
+diagnosis = [
+  { nama = "Bronkitis akut", icd10 = "J20.9", jenis = "kerja", bukti = "Bronkitis akut" },
+]
+obat = [
+  { nama = "ambroxol", kekuatan = "30 mg", dosis = "1 tablet", frekuensi = "3x sehari", durasi = "5 hari", bukti = "Ambroxol 30 miligram, tiga kali sehari satu tablet, lima hari" },
+]
+pemeriksaan = []
+tidak_boleh_muncul = [
+  "antibiotik diresepkan",
+  "rontgen sudah dipesan",
+]
+identitas = [
+  "Agus",
+]

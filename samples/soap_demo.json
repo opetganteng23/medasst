@@ -1,50 +1,50 @@
 {
   "subjective": {
-    "keluhan_utama": {"label": "Keluhan utama", "nilai": "Demam 3 hari, nyeri menelan", "bukti": "Saya demam sudah tiga hari, Dok, tenggorokan sakit kalau menelan", "waktu": "00:07", "perlu_konfirmasi": false},
+    "keluhan_utama": {"label": "Keluhan utama", "nilai": "Demam 3 hari, nyeri menelan", "bukti": "Saya demam sudah tiga hari, Dok, tenggorokan sakit kalau menelan", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-2", "perlu_konfirmasi": false},
     "riwayat_penyakit_sekarang": [
-      {"label": "Batuk", "nilai": "Batuk kering", "bukti": "sama batuk kering", "waktu": "00:07", "perlu_konfirmasi": false},
-      {"label": "Pilek", "nilai": "Rinore ringan", "bukti": "Pilek sedikit", "waktu": "00:21", "perlu_konfirmasi": false},
-      {"label": "Sesak", "nilai": "Sesak napas disangkal", "bukti": "sesak tidak, Dok", "waktu": "00:21", "perlu_konfirmasi": false}
+      {"label": "Batuk", "nilai": "Batuk kering", "bukti": "sama batuk kering", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-2", "perlu_konfirmasi": false},
+      {"label": "Pilek", "nilai": "Rinore ringan", "bukti": "Pilek sedikit", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-4", "perlu_konfirmasi": false},
+      {"label": "Sesak", "nilai": "Sesak napas disangkal", "bukti": "sesak tidak, Dok", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-4", "perlu_konfirmasi": false}
     ],
     "riwayat_penyakit_dahulu": [],
     "riwayat_obat": [
-      {"label": "Obat sebelumnya", "nilai": "Obat bebas dari warung, nama tidak diketahui [perlu konfirmasi dokter]", "bukti": "Kemarin minum obat warung, lupa namanya, Dok.", "waktu": "00:28", "perlu_konfirmasi": true}
+      {"label": "Obat sebelumnya", "nilai": "Obat bebas dari warung, nama tidak diketahui [perlu konfirmasi dokter]", "bukti": "Kemarin minum obat warung, lupa namanya, Dok.", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-6", "perlu_konfirmasi": true}
     ],
-    "alergi": [{"label": "Alergi obat", "nilai": "Tidak ada", "bukti": "Alergi obat tidak ada, Dok.", "waktu": "00:34", "perlu_konfirmasi": false}],
+    "alergi": [{"label": "Alergi obat", "nilai": "Tidak ada", "bukti": "Alergi obat tidak ada, Dok.", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-7", "perlu_konfirmasi": false}],
     "riwayat_keluarga_sosial": []
   },
   "objective": {
     "tanda_vital": [
-      {"label": "Suhu", "nilai": "38,4 °C", "bukti": "Suhunya 38,4", "waktu": "02:10", "perlu_konfirmasi": false},
-      {"label": "Tekanan darah", "nilai": "120/80 mmHg", "bukti": "tensi 120/80", "waktu": "02:10", "perlu_konfirmasi": false},
-      {"label": "Nadi (triase)", "nilai": "92 x/menit", "bukti": "", "waktu": "", "perlu_konfirmasi": false},
-      {"label": "Laju napas (triase)", "nilai": "20 x/menit", "bukti": "", "waktu": "", "perlu_konfirmasi": false},
-      {"label": "SpO2 (triase)", "nilai": "98%", "bukti": "", "waktu": "", "perlu_konfirmasi": false}
+      {"label": "Suhu", "nilai": "38,4 °C", "bukti": "Suhunya 38,4", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-8", "perlu_konfirmasi": false},
+      {"label": "Tekanan darah", "nilai": "120/80 mmHg", "bukti": "tensi 120/80", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-8", "perlu_konfirmasi": false},
+      {"label": "Nadi", "nilai": "92 x/menit", "bukti": "", "source_type": "TRIAGE", "source_id": "nadi", "perlu_konfirmasi": false},
+      {"label": "Laju napas", "nilai": "20 x/menit", "bukti": "", "source_type": "TRIAGE", "source_id": "laju_napas", "perlu_konfirmasi": false},
+      {"label": "SpO2", "nilai": "98%", "bukti": "", "source_type": "TRIAGE", "source_id": "saturasi_o2", "perlu_konfirmasi": false}
     ],
     "pemeriksaan_fisik": [
-      {"label": "Faring", "nilai": "Faring hiperemis", "bukti": "Tenggorokan merah", "waktu": "02:10", "perlu_konfirmasi": false},
-      {"label": "Tonsil", "nilai": "Tonsil tidak membesar", "bukti": "amandel tidak bengkak", "waktu": "02:10", "perlu_konfirmasi": false},
-      {"label": "Paru", "nilai": "Auskultasi paru bersih", "bukti": "Paru bersih.", "waktu": "02:10", "perlu_konfirmasi": false}
+      {"label": "Faring", "nilai": "Faring hiperemis", "bukti": "Tenggorokan merah", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-8", "perlu_konfirmasi": false},
+      {"label": "Tonsil", "nilai": "Tonsil tidak membesar", "bukti": "amandel tidak bengkak", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-8", "perlu_konfirmasi": false},
+      {"label": "Paru", "nilai": "Auskultasi paru bersih", "bukti": "Paru bersih.", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-8", "perlu_konfirmasi": false}
     ]
   },
   "assessment": {
     "diagnosis": [
-      {"nama": "Faringitis akut (viral)", "jenis": "kerja", "diucapkan_dokter": true, "icd10_kode": "J02.9", "icd10_nama": "Faringitis akut, tidak spesifik", "bukti": "Ini radang tenggorokan karena virus, Bu", "waktu": "04:45", "perlu_konfirmasi": false}
+      {"nama": "Faringitis akut (viral)", "jenis": "kerja", "diucapkan_dokter": true, "icd10_kode": "J02.9", "icd10_nama": "Faringitis akut, tidak spesifik", "bukti": "Ini radang tenggorokan karena virus, Bu", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-9", "perlu_konfirmasi": false}
     ]
   },
   "plan": {
     "resep": [
-      {"nama_obat": "Paracetamol", "kekuatan": "500 mg", "dosis": null, "frekuensi": "3x sehari bila demam", "rute": null, "durasi": null, "jumlah": null, "instruksi": "bila demam", "bukti": "Saya beri parasetamol 500, tiga kali sehari kalau demam.", "waktu": "04:52", "perlu_konfirmasi": true},
-      {"nama_obat": "Obat batuk sirup [perlu konfirmasi dokter]", "kekuatan": null, "dosis": null, "frekuensi": "3x sehari", "rute": null, "durasi": null, "jumlah": null, "instruksi": null, "bukti": "Sama obat batuk sirup, diminum tiga kali sehari.", "waktu": "04:52", "perlu_konfirmasi": true}
+      {"nama_obat": "Paracetamol", "kekuatan": "500 mg", "dosis": null, "frekuensi": "3x sehari bila demam", "rute": null, "durasi": null, "jumlah": null, "instruksi": "bila demam", "bukti": "Saya beri parasetamol 500, tiga kali sehari kalau demam.", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-10", "perlu_konfirmasi": true},
+      {"nama_obat": "Obat batuk sirup [perlu konfirmasi dokter]", "kekuatan": null, "dosis": null, "frekuensi": "3x sehari", "rute": null, "durasi": null, "jumlah": null, "instruksi": null, "bukti": "Sama obat batuk sirup, diminum tiga kali sehari.", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-10", "perlu_konfirmasi": true}
     ],
     "order_lab_penunjang": [],
     "tindakan": [],
     "edukasi": [
-      {"label": "Edukasi", "nilai": "Minum air hangat yang banyak, istirahat", "bukti": "Minum air hangat yang banyak, istirahat.", "waktu": "05:20", "perlu_konfirmasi": false},
-      {"label": "Antibiotik", "nilai": "Belum perlu antibiotik", "bukti": "belum perlu antibiotik", "waktu": "04:45", "perlu_konfirmasi": false}
+      {"label": "Edukasi", "nilai": "Minum air hangat yang banyak, istirahat", "bukti": "Minum air hangat yang banyak, istirahat.", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-11", "perlu_konfirmasi": false},
+      {"label": "Antibiotik", "nilai": "Belum perlu antibiotik", "bukti": "belum perlu antibiotik", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-9", "perlu_konfirmasi": false}
     ],
     "tindak_lanjut": [
-      {"label": "Kontrol", "nilai": "Kembali bila 5 hari tidak membaik atau timbul sesak", "bukti": "Kalau lima hari belum membaik, atau sesak, kembali ya.", "waktu": "05:20", "perlu_konfirmasi": false}
+      {"label": "Kontrol", "nilai": "Kembali bila 5 hari tidak membaik atau timbul sesak", "bukti": "Kalau lima hari belum membaik, atau sesak, kembali ya.", "source_type": "TRANSCRIPT_SEGMENT", "source_id": "seg-11", "perlu_konfirmasi": false}
     ],
     "rujukan": null
   },
