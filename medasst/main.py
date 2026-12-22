@@ -7,19 +7,20 @@ from __future__ import annotations
 import json
 import logging
 import re
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from starlette.concurrency import run_in_threadpool
 
-from . import evidence, llm, stt, validators
+from . import evidence, llm, stt, validators, worker
 from .api import errors as api_errors
 from .api.routes import router as api_router
 from .auth.routes import router as auth_router
@@ -41,7 +42,15 @@ class _NoQuery(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(_NoQuery())
 STATIC = Path(__file__).resolve().parent / "static"
 RECORDS = ROOT / "rekam_medis"
-app = FastAPI(title="Medasst — AI Medical Scribe (prototipe)")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    with worker.running():
+        yield
+
+
+app = FastAPI(title="Medasst — AI Medical Scribe (prototipe)", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 api_errors.install(app)
 app.include_router(auth_router)
@@ -55,11 +64,12 @@ async def request_context(request: Request, call_next):
     api_errors.REQUEST.set(info)
     response = await call_next(request)
     response.headers["X-Correlation-ID"] = str(info.correlation_id)
-    if request.url.path == "/masuk" or request.url.path.startswith(api_errors.PREFIX):
+    if request.url.path == "/static/app/klinik.html" or request.url.path.startswith(api_errors.PREFIX):
         response.headers.update({
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
             "Content-Security-Policy":
-                "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+                "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; "
+                "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
     return response
 
 
@@ -78,7 +88,8 @@ def health():
 
 @app.get("/masuk")
 def login_page():
-    return FileResponse(STATIC / "masuk.html")
+    # Bagian #token=... pada tautan undangan dibawa browser sendiri ke alamat tujuan.
+    return RedirectResponse("/static/app/klinik.html", 302)
 
 
 @app.get("/")
