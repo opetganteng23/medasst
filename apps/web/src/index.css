@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --color-ink: #14212b;
+  --color-soft: #51606d;
+  --color-line: #dde5ea;
+  --color-ground: #f2f6f6;
+  --color-brand: #0c7c78;
+  --color-brand-deep: #083f3e;
+  --color-brand-tint: #e0f2f0;
+  --color-ai: #7a5200;
+  --color-ai-tint: #fff4d6;
+  --color-ok: #12693a;
+  --color-ok-tint: #e2f6ea;
+  --color-bad: #b3261e;
+  --color-bad-tint: #fdeae8;
+}
+
+@layer base {
+  :root { color-scheme: light; }
+  body { @apply bg-ground text-ink text-[15px] leading-normal; }
+  h1 { @apply text-2xl font-bold tracking-tight; }
+  h2 { @apply text-base font-semibold; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, white); outline-offset: 2px; }
+  input[type="checkbox"], input[type="radio"] { @apply size-5 shrink-0; accent-color: var(--color-brand); }
+}
+
+@layer components {
+  .field { @apply w-full min-h-11 rounded-lg border border-[#b9c6cf] bg-white px-3 py-2 text-base text-ink placeholder:text-[#74838f]; }
+  textarea.field { field-sizing: content; }
+  .card { @apply rounded-xl border border-line bg-white p-4 sm:p-5; }
+  .th { @apply px-3 py-2 text-left text-sm font-semibold text-soft; }
+  .td { @apply px-3 py-2.5 align-top; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media print { .no-print { display: none !important; } body { background: #fff; } .card { border: 0; padding: 0; } }

@@ -1,0 +1,144 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate, useParams } from "react-router";
+import { z } from "zod";
+import { api } from "../api/client";
+import { ApiError } from "../api/errors";
+import type { Encounter, EncounterInput, EncounterSummary, Facility, Page, Patient, PatientInput, Unit } from "../api/types";
+import { useAction, useSession } from "../app/session";
+import { Button, ButtonLink, Empty, Field, Load, Notice, PageHead, ReasonDialog, useToast } from "../components/ui";
+import { date, person, today } from "../lib/labels";
+
+export function CancelButton({ e }: { e: EncounterSummary }) {
+  const [open, setOpen] = useState(false);
+  const cancel = useAction((reason: string) => api.post(`/encounters/${e.id}/transitions`, { to: "BATAL", reason }));
+  if (!["TERDAFTAR", "MENUNGGU_TRIASE", "MENUNGGU_DOKTER"].includes(e.status)) return null;
+  return (<>
+    <Button variant="quiet" onClick={() => setOpen(true)}>Batalkan</Button>
+    <ReasonDialog title={`Batalkan kunjungan ${e.queue_no}?`} action="Batalkan kunjungan" open={open} onClose={() => setOpen(false)} onSubmit={(r) => cancel.mutateAsync(r)} />
+  </>);
+}
+
+const PatientRow = ({ p }: { p: Patient }) => (
+  <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+    <div className="min-w-0 flex-1 basis-52">
+      <div className="font-semibold">{p.full_name}</div>
+      <div className="text-sm text-soft">{person(p)}, lahir {date(p.birth_date)}, No. RM {p.mrn}{p.nik_masked && `, NIK ${p.nik_masked}`}</div>
+    </div>
+    <ButtonLink to={`/kunjungan/baru/${p.id}`} variant="primary">Daftarkan kunjungan</ButtonLink>
+  </li>
+);
+
+export function Patients() {
+  const [text, setText] = useState("");
+  const term = useDeferredValue(text);
+  const q = useQuery({ queryKey: ["patients", term], queryFn: () => api.get<Page<Patient>>(`/patients?q=${encodeURIComponent(term)}`), placeholderData: (d) => d });
+  return (<>
+    <PageHead title="Pasien" sub="Cari dulu sebelum membuat pasien baru." action={<ButtonLink to="/pasien/baru">Pasien baru</ButtonLink>} />
+    <Field label="Cari nama, No. RM, atau tanggal lahir"><input type="search" className="field" autoFocus value={text} onChange={(e) => setText(e.target.value)} /></Field>
+    <div className="mt-4"><Load q={q}>{(d) => d.items.length
+      ? <ul className="divide-y divide-line rounded-xl border border-line bg-white">{d.items.map((p) => <PatientRow key={p.id} p={p} />)}</ul>
+      : <Empty>Tidak ada pasien yang cocok. Periksa ejaannya, atau buat pasien baru.</Empty>}</Load></div>
+  </>);
+}
+
+const patientSchema = z.object({
+  full_name: z.string().trim().min(2, "Isi nama lengkap."),
+  birth_date: z.string().min(1, "Isi tanggal lahir.").refine((d) => d <= today(), "Tanggal lahir tidak boleh di masa depan."),
+  sex: z.enum(["female", "male"], "Pilih jenis kelamin."),
+  nik: z.string().trim().regex(/^(\d{16})?$/, "NIK harus 16 angka, atau kosongkan."),
+  phone: z.string().trim().regex(/^(\+?[\d\s-]{8,16})?$/, "Nomor telepon tidak valid."),
+  address: z.string().trim(),
+});
+
+export function NewPatient() {
+  const go = useNavigate(), toast = useToast();
+  const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<z.infer<typeof patientSchema>>({ resolver: zodResolver(patientSchema),
+    defaultValues: { full_name: "", birth_date: "", nik: "", phone: "", address: "" } });
+  const [same, setSame] = useState<Patient[]>([]);
+  async function save(v: PatientInput) {
+    try {
+      const p = await api.post<Patient>("/patients", v);
+      toast(`${p.full_name} tersimpan dengan No. RM ${p.mrn}.`); go(`/kunjungan/baru/${p.id}`, { replace: true });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "POSSIBLE_DUPLICATE") setSame(e.fields.candidates as Patient[]);
+      else toast((e as Error).message, true);
+    }
+  }
+  return (<>
+    <PageHead title="Pasien baru" />
+    <form className="card max-w-3xl" noValidate onSubmit={handleSubmit((v) => save(v))} onChange={() => setSame([])}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nama lengkap" error={errors.full_name?.message}><input className="field" autoComplete="off" {...register("full_name")} /></Field>
+        <Field label="Tanggal lahir" error={errors.birth_date?.message}><input type="date" className="field" max={today()} {...register("birth_date")} /></Field>
+        <Field label="Jenis kelamin" error={errors.sex?.message}><select className="field" {...register("sex")} defaultValue=""><option value="" disabled>Pilih</option>
+          <option value="female">Perempuan</option><option value="male">Laki-laki</option></select></Field>
+        <Field label="NIK" hint="Boleh kosong bila pasien tidak membawa KTP." error={errors.nik?.message}><input className="field" inputMode="numeric" autoComplete="off" {...register("nik")} /></Field>
+        <Field label="Telepon" error={errors.phone?.message}><input className="field" inputMode="tel" autoComplete="off" {...register("phone")} /></Field>
+        <Field label="Alamat"><input className="field" autoComplete="off" {...register("address")} /></Field>
+      </div>
+      {same.length > 0 && (
+        <div className="mt-5 rounded-lg bg-ai-tint p-4" role="alert">
+          <h2>Pasien ini mungkin sudah terdaftar</h2>
+          <ul className="my-3 divide-y divide-line rounded-lg bg-white">{same.map((p) => <PatientRow key={p.id} p={p} />)}</ul>
+          <Button onClick={() => save({ ...getValues(), duplicate_confirmed: true })}>Bukan orang yang sama, simpan pasien baru</Button>
+        </div>
+      )}
+      <div className="mt-5 flex justify-end gap-2"><ButtonLink to="/pasien">Batal</ButtonLink><Button type="submit" variant="primary" disabled={isSubmitting || same.length > 0}>Simpan pasien</Button></div>
+    </form>
+  </>);
+}
+
+export function NewEncounter() {
+  const { patientId } = useParams();
+  const patient = useQuery({ queryKey: ["patient", patientId], queryFn: () => api.get<Patient>(`/patients/${patientId}`) });
+  const units = useQuery({ queryKey: ["units"], queryFn: () => api.get<Page<Unit>>("/units") });
+  return (<>
+    <PageHead title="Daftarkan kunjungan" />
+    <Load q={patient}>{(p) => <Load q={units}>{(u) => <EncounterForm patient={p} units={u.items.filter((x) => x.status === "active" && x.doctors.length > 0)} />}</Load>}</Load>
+  </>);
+}
+
+function EncounterForm({ patient, units }: { patient: Patient; units: Unit[] }) {
+  const go = useNavigate(), toast = useToast();
+  const { facilityId } = useSession();
+  const facility = useQuery({ queryKey: ["facility", facilityId], queryFn: () => api.get<Facility>(`/facilities/${facilityId}`) });
+  const [unitId, setUnitId] = useState("");
+  const [doctorId, setDoctorId] = useState("");
+  const [payer, setPayer] = useState("Umum");
+  const [consent, setConsent] = useState<"granted" | "refused" | "later">("later");
+  const [by, setBy] = useState({ given_by: patient.full_name, relationship: "Pasien sendiri" });
+  const doctors = units.find((u) => u.id === unitId)?.doctors ?? [];
+  const save = useAction((b: EncounterInput) => api.post<Encounter>("/encounters", b), (e) => { toast(`${patient.full_name} masuk antrean ${e.queue_no}.`); go("/"); });
+  return (
+    <form className="max-w-3xl space-y-5" onSubmit={(ev) => { ev.preventDefault();
+      save.mutate({ patient_id: patient.id, unit_id: unitId, doctor_id: doctorId, payer,
+        ...(consent !== "later" && { consent: { status: consent, ...by, text_version: facility.data?.consent_version ?? "" } }) }); }}>
+      <div className="card"><div className="text-lg font-bold">{patient.full_name}</div>
+        <div className="text-soft">{person(patient)}, lahir {date(patient.birth_date)}, No. RM {patient.mrn}</div></div>
+      <div className="card grid gap-4 sm:grid-cols-3">
+        <Field label="Poli"><select required className="field" value={unitId} onChange={(e) => { setUnitId(e.target.value); const d = units.find((u) => u.id === e.target.value)?.doctors ?? []; setDoctorId(d.length === 1 ? d[0].id : ""); }}>
+          <option value="" disabled>Pilih poli</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+        <Field label="Dokter" hint={doctors.find((d) => d.id === doctorId)?.schedule}><select required className="field" value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+          <option value="" disabled>Pilih dokter</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}</select></Field>
+        <Field label="Penjamin"><select className="field" value={payer} onChange={(e) => setPayer(e.target.value)}>{["Umum", "BPJS Kesehatan", "Asuransi", "Perusahaan"].map((x) => <option key={x}>{x}</option>)}</select></Field>
+      </div>
+      <fieldset className="card">
+        <legend className="float-left mb-2 w-full font-semibold">Persetujuan rekaman suara</legend>
+        <p className="clear-both text-soft">{facility.data?.consent_text}</p>
+        <div className="mt-3 space-y-1">
+          {([["granted", "Pasien setuju direkam"], ["refused", "Pasien menolak direkam"], ["later", "Tanyakan nanti di ruang dokter"]] as const).map(([v, l]) =>
+            <label key={v} className="flex min-h-11 items-center gap-3"><input type="radio" name="consent" checked={consent === v} onChange={() => setConsent(v)} />{l}</label>)}
+        </div>
+        {consent !== "later" && <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <Field label="Yang memberi jawaban"><input required className="field" value={by.given_by} onChange={(e) => setBy({ ...by, given_by: e.target.value })} /></Field>
+          <Field label="Hubungan"><select className="field" value={by.relationship} onChange={(e) => setBy({ ...by, relationship: e.target.value })}>{["Pasien sendiri", "Orang tua", "Suami atau istri", "Anak", "Wali"].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        </div>}
+      </fieldset>
+      {facility.isError && <Notice tone="bad">Teks persetujuan gagal dimuat.</Notice>}
+      <div className="flex justify-end gap-2"><ButtonLink to="/pasien">Batal</ButtonLink><Button type="submit" variant="primary" disabled={save.isPending || !facility.data}>Masukkan ke antrean</Button></div>
+    </form>
+  );
+}
