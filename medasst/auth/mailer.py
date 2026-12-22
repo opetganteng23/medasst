@@ -17,10 +17,20 @@ def link(token: str) -> str:
 
 
 def send_reset(email: str, token: str) -> None:
+    _send(email, "Ganti password Medasst",
+          f"Buka tautan ini untuk membuat password baru. Berlaku 30 menit dan hanya sekali pakai.\n\n{link(token)}\n\n"
+          "Abaikan email ini bila kamu tidak memintanya.")
+
+
+def send_invite(email: str, token: str) -> None:
+    _send(email, "Undangan Medasst",
+          f"Kamu diundang memakai Medasst. Buka tautan ini untuk membuat password. Berlaku 3 hari.\n\n{link(token)}")
+
+
+def _send(email: str, judul: str, isi: str) -> None:
     pesan = EmailMessage()
-    pesan["Subject"], pesan["From"], pesan["To"] = "Ganti password Medasst", settings.smtp_from, email
-    pesan.set_content(f"Buka tautan ini untuk membuat password baru. Berlaku 30 menit dan hanya sekali pakai.\n\n"
-                      f"{link(token)}\n\nAbaikan email ini bila kamu tidak memintanya.")
+    pesan["Subject"], pesan["From"], pesan["To"] = judul, settings.smtp_from, email
+    pesan.set_content(isi)
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as smtp:
             smtp.starttls(context=ssl.create_default_context())
@@ -28,4 +38,4 @@ def send_reset(email: str, token: str) -> None:
                 smtp.login(settings.smtp_user, settings.smtp_password)
             smtp.send_message(pesan)
     except (OSError, smtplib.SMTPException) as e:
-        log.error("Email reset password gagal dikirim: %s", type(e).__name__)
+        log.error("Email gagal dikirim: %s", type(e).__name__)

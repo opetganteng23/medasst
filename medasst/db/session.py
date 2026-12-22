@@ -23,14 +23,19 @@ class TenantContext:
     """Harus berasal dari sesi login yang sudah diperiksa, bukan dari isi permintaan."""
     organization_id: UUID
     facility_id: UUID | None = None     # None = pekerjaan tingkat organisasi, mis. mengelola daftar fasilitas
+    facility_ids: tuple[UUID, ...] = ()  # fasilitas yang data pasiennya boleh dilihat. Kosong = tidak ada
 
 
 @lru_cache
+def _engine(url: str) -> Engine:
+    return create_engine(url, pool_pre_ping=True)
+
+
 def get_engine(url: str = "") -> Engine:
     url = url or settings.database_url
     if not url:
         raise RuntimeError("DATABASE_URL belum diisi. Jalankan siapkan-database.bat.")
-    return create_engine(url, pool_pre_ping=True)
+    return _engine(url)
 
 
 def set_local(session: Session, **nilai: object) -> None:
@@ -52,5 +57,6 @@ def lookup_session(engine: Engine | None = None, **kunci: str) -> Iterator[Sessi
 def tenant_session(ctx: TenantContext, engine: Engine | None = None) -> Iterator[Session]:
     """Satu transaksi: tersimpan bila blok selesai, dibatalkan bila ada galat."""
     with Session(engine or get_engine()) as session, session.begin():
-        set_local(session, organization_id=ctx.organization_id, facility_id=ctx.facility_id)
+        set_local(session, organization_id=ctx.organization_id, facility_id=ctx.facility_id,
+                  facility_ids=",".join(map(str, ctx.facility_ids)))
         yield session

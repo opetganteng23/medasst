@@ -12,7 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import OperationalError
 
-from ..api_errors import PREFIX, ApiError
+from ..api.errors import PREFIX, ApiError, request_info
 from ..config import settings
 from . import mailer, service
 from .service import Principal
@@ -38,6 +38,7 @@ def current(request: Request) -> Principal:
     principal = service.authenticate(token)
     if not principal:
         raise ApiError(401, "NOT_AUTHENTICATED", "Silakan masuk lagi.")
+    request.state.principal = principal     # dipakai log penolakan akses
     if request.method not in ("GET", "HEAD", "OPTIONS") and not hmac.compare_digest(
             request.headers.get("x-csrf-token", "").encode(), service.csrf_token(token).encode()):
         raise ApiError(403, "CSRF_FAILED", "Sesi halaman ini sudah berubah. Muat ulang halaman.")
@@ -74,19 +75,20 @@ class ChangeIn(BaseModel):
     new_password: Password
 
 
-def _ip(request: Request) -> str:
-    return request.client.host if request.client else "tidak diketahui"
+class CodeIn(BaseModel):
+    code: Annotated[str, Field(min_length=6, max_length=20)]
 
 
 def _me(p: Principal, token: str) -> dict:
     return {"user": {"id": p.user_id, "email": p.email, "full_name": p.full_name},
             "organization": {"id": p.organization_id, "name": p.organization},
-            "platform_admin": p.platform_admin, "memberships": p.memberships, "csrf_token": service.csrf_token(token)}
+            "mfa": p.mfa, "platform_admin": p.platform_admin, "memberships": p.memberships,
+            "csrf_token": service.csrf_token(token)}
 
 
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response) -> dict:
-    token = service.login(body.email, body.password, _ip(request), request.headers.get("user-agent", ""))
+    token = service.login(body.email, body.password, request_info().ip, request.headers.get("user-agent", ""))
     response.set_cookie(COOKIE, token, max_age=int(service.SESSION_MAX.total_seconds()), path="/", secure=True,
                         httponly=True, samesite="strict")
     return _me(service.authenticate(token), token)
@@ -101,6 +103,19 @@ def me(p: User, request: Request) -> dict:
 def logout(p: User, response: Response) -> None:
     service.revoke_session(p, p.session_id)
     response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+
+
+@router.post("/mfa/enroll")
+def mfa_enroll(p: User) -> dict:
+    return service.enroll_mfa(p)
+
+
+@router.post("/mfa/verify")
+def mfa_verify(body: CodeIn, p: User, request: Request) -> dict:
+    cadangan = service.verify_mfa(p, body.code, request_info().ip)
+    token = request.cookies[COOKIE]
+    me = _me(service.authenticate(token), token)
+    return {**me, "recovery_codes": cadangan} if cadangan else me
 
 
 @router.get("/sessions")
@@ -138,5 +153,7 @@ def reset(body: ResetIn) -> None:
 
 
 @router.post("/password/change", status_code=204)
-def change(body: ChangeIn, p: User, request: Request) -> None:
-    service.change_password(p, body.current_password, body.new_password, _ip(request))
+def change(body: ChangeIn, p: User) -> None:
+    if p.mfa == "verify":
+        raise ApiError(403, "MFA_REQUIRED", "Selesaikan verifikasi dua langkah dulu.")
+    service.change_password(p, body.current_password, body.new_password, request_info().ip)

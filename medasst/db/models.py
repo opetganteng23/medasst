@@ -5,14 +5,42 @@ walaupun ada kesalahan di kode aplikasi.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Text, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ROLES = ("organization_admin", "facility_admin", "manager", "auditor", "registration", "nurse", "doctor",
          "medical_records", "pharmacist", "lab_radiology", "billing", "other_clinician")
+
+
+def _facility_fk(tabel: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["organization_id", "facility_id"], ["facilities.organization_id", "facilities.id"],
+                                name=f"fk_{tabel}_facility")
+
+
+def _unit_fk(tabel: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["organization_id", "facility_id", "unit_id"],
+                                ["units.organization_id", "units.facility_id", "units.id"], name=f"fk_{tabel}_unit")
+
+
+def _user_fk(tabel: str, kolom: str = "user_id") -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(["organization_id", kolom], ["users.organization_id", "users.id"],
+                                name=f"fk_{tabel}_{kolom.removesuffix('_id')}")
 
 
 def _in(kolom: str, nilai: tuple[str, ...]) -> str:
@@ -39,10 +67,16 @@ class Facility(_Umum, Base):
     __tablename__ = "facilities"
     __table_args__ = (UniqueConstraint("organization_id", "id", name="uq_facilities_org_id"),
                       UniqueConstraint("organization_id", "name", name="uq_facilities_org_name"),
+                      CheckConstraint("audio_days BETWEEN 1 AND 30", name="ck_facilities_audio_days"),
+                      CheckConstraint("transcript_days BETWEEN 1 AND 365", name="ck_facilities_transcript_days"),
                       CheckConstraint(_in("status", ("active", "inactive")), name="ck_facilities_status"))
     organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
     name: Mapped[str] = mapped_column(Text)
     timezone: Mapped[str] = mapped_column(Text, server_default="Asia/Jakarta")
+    address: Mapped[str] = mapped_column(Text, server_default="")
+    phone: Mapped[str] = mapped_column(Text, server_default="")
+    audio_days: Mapped[int] = mapped_column(server_default="7")            # setelah catatan disetujui (D-6)
+    transcript_days: Mapped[int] = mapped_column(server_default="90")
     status: Mapped[str] = mapped_column(Text, server_default="active")
 
 
@@ -77,6 +111,12 @@ class User(_Umum, Base):
     full_name: Mapped[str] = mapped_column(Text)
     password_hash: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="invited")
+    platform_admin: Mapped[bool] = mapped_column(server_default=false())   # tidak bisa diubah oleh aplikasi
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mfa_secret: Mapped[str | None] = mapped_column(Text)                   # terenkripsi
+    mfa_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mfa_last_step: Mapped[int | None] = mapped_column(BigInteger)
+    mfa_recovery: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
 
 
 class UserRole(_Umum, Base):
@@ -116,6 +156,7 @@ class AuthSession(_Umum, Base):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    mfa_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ip: Mapped[str] = mapped_column(Text)
     user_agent: Mapped[str] = mapped_column(Text)
 
@@ -144,3 +185,82 @@ class LoginFailure(_Umum, Base):
                       Index("ix_login_failures_ip", "ip", "created_at"))
     email_hash: Mapped[str] = mapped_column(Text)
     ip: Mapped[str] = mapped_column(Text)
+
+
+class AuditLog(_Umum, Base):
+    """Log aktivitas. Aplikasi hanya bisa menambah dan membaca, tidak bisa mengubah atau menghapus."""
+    __tablename__ = "audit_logs"
+    __table_args__ = (Index("ix_audit_logs_org_time", "organization_id", "created_at", "id"),
+                      Index("ix_audit_logs_target", "organization_id", "target_id"),
+                      CheckConstraint(_in("result", ("ok", "denied", "failed")), name="ck_audit_logs_result"))
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    facility_id: Mapped[UUID | None]
+    unit_id: Mapped[UUID | None]
+    actor_id: Mapped[UUID | None]
+    actor_name: Mapped[str] = mapped_column(Text)
+    actor_role: Mapped[str] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    target_type: Mapped[str] = mapped_column(Text)
+    target_id: Mapped[UUID | None]
+    result: Mapped[str] = mapped_column(Text)
+    detail: Mapped[dict] = mapped_column(JSONB)
+    ip: Mapped[str] = mapped_column(Text)
+    user_agent: Mapped[str] = mapped_column(Text)
+    correlation_id: Mapped[UUID]
+
+
+class IdempotencyKey(_Umum, Base):
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "user_id"], ["users.organization_id", "users.id"],
+                             name="fk_idempotency_keys_user"),
+        UniqueConstraint("user_id", "key", name="uq_idempotency_keys"))
+    organization_id: Mapped[UUID]
+    user_id: Mapped[UUID]
+    key: Mapped[str] = mapped_column(Text)
+    fingerprint: Mapped[str] = mapped_column(Text)
+    response: Mapped[str | None] = mapped_column(Text)      # terenkripsi, karena bisa memuat data pasien
+
+
+class _Fasilitas(_Umum):
+    organization_id: Mapped[UUID]
+    facility_id: Mapped[UUID]
+
+
+class ConsentText(_Fasilitas, Base):
+    """Teks persetujuan rekaman. Perubahan membuat versi baru, supaya persetujuan lama tetap bisa dibuktikan."""
+    __tablename__ = "consent_texts"
+    __table_args__ = (_facility_fk("consent_texts"), _user_fk("consent_texts", "created_by"),
+                      UniqueConstraint("facility_id", "version", name="uq_consent_texts_version"))
+    version: Mapped[int]
+    text: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[UUID | None]
+
+
+class DoctorSchedule(_Fasilitas, Base):
+    __tablename__ = "doctor_schedules"
+    __table_args__ = (_unit_fk("doctor_schedules"), _user_fk("doctor_schedules"),
+                      UniqueConstraint("unit_id", "user_id", "weekday", "starts", name="uq_doctor_schedules"),
+                      CheckConstraint("weekday BETWEEN 1 AND 7", name="ck_doctor_schedules_weekday"),
+                      CheckConstraint("ends > starts", name="ck_doctor_schedules_time"))
+    unit_id: Mapped[UUID]
+    user_id: Mapped[UUID]
+    weekday: Mapped[int]        # 1 = Senin
+    starts: Mapped[time]
+    ends: Mapped[time]
+
+
+class NoteTemplate(_Fasilitas, Base):
+    """Teks awal untuk catatan manual."""
+    __tablename__ = "note_templates"
+    __table_args__ = (_facility_fk("note_templates"),
+                      UniqueConstraint("facility_id", "name", name="uq_note_templates_name"))
+    name: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+
+
+class VocabTerm(_Fasilitas, Base):
+    """Istilah atau nama obat yang sering salah dikenali transkripsi."""
+    __tablename__ = "vocab_terms"
+    __table_args__ = (_facility_fk("vocab_terms"), UniqueConstraint("facility_id", "term", name="uq_vocab_terms_term"))
+    term: Mapped[str] = mapped_column(Text)

@@ -3,6 +3,7 @@ from datetime import timedelta
 from uuid import uuid4
 
 import pytest
+from conftest import kode
 from sqlalchemy import func, select, text, update
 
 from medasst.auth import mailer, passwords, service
@@ -22,13 +23,14 @@ def masuk(c, akun, password=None):
     return r
 
 
-def kode(r):
-    return r.status_code, r.json()["error"]["code"]
-
-
 def ubah(akun, pg, model, **nilai):
     with tenant_session(akun.ctx, pg) as s:
         s.execute(update(model).values(**nilai))
+
+
+def undang(akun, pg):
+    with tenant_session(akun.ctx, pg) as s:
+        return service.new_token(s, s.get(User, akun.id), "invite")
 
 
 def test_masuk_dan_keluar(api, akun):
@@ -209,12 +211,12 @@ def test_undangan(api, akun, pg):
     ubah(akun, pg, User, status="invited", password_hash=None)
     assert masuk(api(), akun).status_code == 401
     assert service.request_reset(akun.email, pg) is None
-    service.redeem_token(service.issue_token(akun.ctx, akun.id, "invite", pg), BARU, pg)
+    service.redeem_token(undang(akun, pg), BARU, pg)
     assert masuk(api(), akun, BARU).status_code == 200
 
 
 def test_undangan_tidak_menghidupkan_akun_nonaktif(akun, pg):
-    token = service.issue_token(akun.ctx, akun.id, "invite", pg)
+    token = undang(akun, pg)
     ubah(akun, pg, User, status="disabled")
     with pytest.raises(service.ApiError, match="tidak berlaku"):
         service.redeem_token(token, BARU, pg)
