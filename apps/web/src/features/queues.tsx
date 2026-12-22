@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { READY, api } from "../api/client";
+import { api } from "../api/client";
 import type { EncounterStatus, EncounterSummary } from "../api/types";
 import { useSession } from "../app/session";
 import { AiBadge, Badge, ButtonLink, Empty, Load, PageHead, StatusBadge } from "../components/ui";
@@ -20,7 +20,6 @@ export const nurseAction = (e: EncounterSummary) =>
 export function doctorAction(e: EncounterSummary) {
   if (e.status === "MENUNGGU_DOKTER") return <ButtonLink to={`/konsultasi/${e.id}`} variant="primary">Buka pasien</ButtonLink>;
   if (e.status === "KONSULTASI") return <ButtonLink to={`/konsultasi/${e.id}`} variant="primary">Lanjutkan</ButtonLink>;
-  if (!READY.notes) return null;
   if (e.status === "MENUNGGU_REVIEW") return <ButtonLink to={`/catatan/${e.id}`} variant="primary">Periksa catatan</ButtonLink>;
   if (e.status === "SELESAI") return <ButtonLink to={`/catatan/${e.id}`}>Lihat catatan</ButtonLink>;
   return null;

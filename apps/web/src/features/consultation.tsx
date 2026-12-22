@@ -25,11 +25,10 @@ export function Consultation() {
           {e.doctor.id === me.user.id ? <Button variant="primary" disabled={start.isPending} onClick={() => start.mutate(undefined)}>Identitas cocok, mulai konsultasi</Button>
             : <><Notice tone="ai">Pasien ini terdaftar untuk <b>{e.doctor.full_name}</b>.</Notice><Button onClick={() => setTaking(true)}>Ambil alih pasien ini</Button></>}
           <ReasonDialog title={`Ambil alih dari ${e.doctor.full_name}?`} label="Alasan mengambil alih" action="Ambil alih dan mulai konsultasi" open={taking} onClose={() => setTaking(false)} onSubmit={(r) => start.mutateAsync(r)} /></div>}
-        {e.status === "KONSULTASI" && !READY.notes && <Notice tone="ai">Konsultasi sudah dimulai. Menulis catatan SOAP belum tersambung ke server di versi ini.</Notice>}
-        {READY.ai && e.status === "KONSULTASI" && <Capture e={e} />}
-        {READY.notes && e.status === "KONSULTASI" && !e.recording_id && <div className="card space-y-3"><h2>Tulis manual</h2><p>Keluhan dan tanda vital dari triase sudah terisi.</p>
+        {READY.ai && e.status === "KONSULTASI" && !e.note_id && <Capture e={e} />}
+        {["KONSULTASI", "MENUNGGU_REVIEW", "SELESAI"].includes(e.status) && !e.note_id && !e.recording_id && <div className="card space-y-3"><h2>Tulis manual</h2><p>Keluhan dan tanda vital dari triase sudah terisi.</p>
           <Button disabled={manual.isPending} onClick={() => manual.mutate(undefined)}>Tulis catatan sendiri</Button></div>}
-        {READY.notes && ["MENUNGGU_REVIEW", "SELESAI"].includes(e.status) && <Notice tone="ok" action={<ButtonLink to={`/catatan/${e.id}`} variant="primary">Buka catatan</ButtonLink>}>Catatan kunjungan ini sudah ada.</Notice>}
+        {e.note_id && <Notice tone="ok" action={<ButtonLink to={`/catatan/${e.id}`} variant="primary">Buka catatan</ButtonLink>}>Catatan kunjungan ini sudah ada.</Notice>}
       </div>
     </div>
   </>)}</Load>;

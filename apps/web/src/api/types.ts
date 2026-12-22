@@ -126,14 +126,15 @@ export interface Soap {
 }
 export type NoteStatus = "DRAFT" | "IN_REVIEW" | "APPROVED" | "AMENDED" | "VOIDED";
 export interface Finding {
-  id: string; rule: string; severity: "info" | "warning" | "high" | "critical"; path: string; message: string;
+  id: string; rule: string; title?: string; severity: "info" | "warning" | "high" | "critical"; path: string; message: string;
   blocking: boolean; bypassable: boolean;
   resolution: { reason: string; by: string; at: string } | null;
 }
 export interface Note {
   id: string; encounter_id: string; status: NoteStatus; version: number; origin: "AI" | "MANUAL";
   soap: Soap; findings: Finding[];
-  approved_by: string | null; approved_at: string | null;
+  approved_by: string | null; approved_at: string | null; void_reason: string | null;
+  simrs_outdated: boolean;           // versi sebelum koreksi sudah disalin, versi ini belum
   copied_at: string | null;          // terakhir disalin untuk SIMRS
   amend_reason: string | null; previous_id: string | null; next_id: string | null;
 }

@@ -143,10 +143,11 @@ function toEncounter(c: Ctx, e: DbEncounter): Encounter {
     job_id: clinical ? e.recording_id : null, note_id: clinical ? e.note_id : null, triage_skipped_reason: e.triage_skipped_reason };
 }
 function newNote(encounter_id: string, origin: "AI" | "MANUAL", soap: Soap): Note {
-  return { id: newId("note"), encounter_id, status: "IN_REVIEW", version: 1, origin, soap, findings: [], approved_by: null, approved_at: null, copied_at: null,
+  return { id: newId("note"), encounter_id, status: "IN_REVIEW", version: 1, origin, soap, findings: [], approved_by: null, approved_at: null, void_reason: null, simrs_outdated: false, copied_at: null,
     amend_reason: null, previous_id: null, next_id: null };
 }
 function withFindings(db: Db, n: Note): Note {
+  n.simrs_outdated = !!db.notes.find((x) => x.id === n.previous_id)?.copied_at && !n.copied_at;
   if (n.status !== "IN_REVIEW") return n;
   const e = find(db.encounters, n.encounter_id);
   const p = find(db.patients, e.patient_id);
@@ -240,14 +241,15 @@ const TRANSITIONS: { from: EncounterStatus[]; to: EncounterStatus; roles: Role[]
 ];
 
 const DOC_TITLES = { sick_leave: "Surat keterangan sakit", referral: "Surat rujukan", prescription: "Resep", soap: "Catatan medis (SOAP)" } as const;
-function documentBody(db: Db, e: DbEncounter, n: Note, kind: keyof typeof DOC_TITLES, f: Record<string, string>): string {
+function documentBody(db: Db, e: DbEncounter, n: Note, kind: keyof typeof DOC_TITLES, f: Record<string, string | number>): string {
   const p = find(db.patients, e.patient_id);
   const head = `Nama: ${p.full_name}\nNo. RM: ${p.mrn}\nTanggal lahir: ${p.birth_date}`;
+  if (kind === "soap") return `${head}\n\n${soapToText(n.soap)}`;
   const dx = n.soap.assessment.diagnosis.map((x) => itemText(x)).join("; ");
-  if (kind === "sick_leave") return `${head}\n\nYang bersangkutan perlu beristirahat selama ${f.days} hari, mulai ${f.start}.`;
-  if (kind === "referral") return `${head}\n\nTujuan: ${f.destination}\nDiagnosis: ${dx}\nAlasan rujukan: ${f.reason}`;
-  if (kind === "prescription") return `${head}\n\n${n.soap.plan.resep.map((r) => `R/ ${itemText(r)}`).join("\n") || "Tidak ada resep."}`;
-  return `${head}\n\n${soapToText(n.soap)}`;
+  const body = kind === "sick_leave" ? `Yang bersangkutan perlu beristirahat selama ${f.days} hari, mulai ${f.starts_on}.`
+    : kind === "referral" ? `Tujuan: ${f.to}\nDiagnosis: ${dx}\nAlasan rujukan: ${f.reason}`
+    : n.soap.plan.resep.map((r) => `R/ ${itemText(r)}`).join("\n") || "Tidak ada resep.";
+  return [find(db.facilities, e.facility_id).name, DOC_TITLES[kind].toUpperCase(), head, body, `${localDate()}\n${n.approved_by}`].join("\n\n");
 }
 
 // ---------- rute ----------
@@ -515,6 +517,8 @@ on("POST", "/notes/{}/copied", (c) => {
   if (note.origin === "AI") track(c.db, e, "scribe.soap", "copied");
   audit(c, "note.copy", e.queue_no);
 });
+on("GET", "/notes/{}/copy-text", (c) => { const { note, e } = noteOf(c, c.params[0], false); return { text: documentBody(c.db, e, note, "soap", {}) }; });
+on("POST", "/documents/{}/printed", (c) => { audit(c, "document.print", find(c.db.documents, c.params[0]).title); });
 on("GET", "/encounters/{}/documents", (c) => { const e = encounterOf(c, c.params[0], ["doctor"]); return page(c.db.documents.filter((d) => d.encounter_id === e.id)); });
 on("POST", "/encounters/{}/documents", (c) => {
   const e = ownEncounter(c, c.params[0]);
@@ -523,7 +527,7 @@ on("POST", "/encounters/{}/documents", (c) => {
   const n = c.db.notes.find((x) => x.id === e.note_id);
   if (n?.status !== "APPROVED") return fail(409, "INVALID", "Dokumen dibuat dari catatan yang sudah disetujui.");
   const d = { id: newId("doc"), kind, title: DOC_TITLES[kind], created_at: now(), created_by: c.user.full_name, encounter_id: e.id,
-    body: documentBody(c.db, e, n, kind, (c.body.fields ?? {}) as Record<string, string>) };
+    body: documentBody(c.db, e, n, kind, (c.body.fields ?? {}) as Record<string, string | number>) };
   c.db.documents.push(d);
   if (kind === "sick_leave" || kind === "referral") track(c.db, e, "docs.letters", "printed");
   audit(c, "document.create", `${e.queue_no} ${kind}`);

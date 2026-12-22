@@ -43,14 +43,19 @@ Setelah server menerbitkan OpenAPI, OpenAPI itulah acuannya.
 | GET | `/recordings/{id}/triage-draft` | | `Triage`, usulan dari suara |
 | GET | `/ai/jobs/{id}` | | `Job` |
 | POST | `/ai/jobs/{id}/retry` | | `Job` |
-| POST | `/encounters/{id}/notes` | | `Note` manual kosong |
+| GET, POST | `/encounters/{id}/notes` | | Semua versi, atau `Note` manual berisi data triase |
 | GET | `/notes/{id}` | | `Note` |
 | PATCH | `/notes/{id}` | `version, soap` | `Note`, atau 409 `NOTE_VERSION_CONFLICT` |
 | POST | `/safety-findings/{id}/resolve` | `note_id, reason` | `Note` |
 | POST | `/notes/{id}/approve` | `version, password` | `Note`, atau 409 `NOTE_BLOCKED` |
 | POST | `/notes/{id}/amend` | `reason` | `Note` draf baru |
+| POST | `/notes/{id}/void` | `reason` | `Note` dibatalkan |
+| GET | `/notes/{id}/copy-text` | | `{mrn, full_name, text}` |
 | POST | `/notes/{id}/copied` | | 204. Mencatat penyalinan ke SIMRS |
-| GET, POST | `/encounters/{id}/documents` | `kind, fields` | `Page<ClinicalDocument>`, `ClinicalDocument` |
+| GET, POST | `/encounters/{id}/documents` | `kind, fields`: `starts_on, days` (surat sakit) atau `to, reason` (rujukan) | `Page<ClinicalDocument>`, `ClinicalDocument` |
+| POST | `/documents/{id}/printed` | | 204. Mencatat pencetakan |
+| GET | `/terminology/icd10?q=` | | `Page<{code, name}>` |
+| GET | `/exports/records?date_from=&date_to=` | | Unduhan JSON, paling lama satu tahun |
 | GET, POST | `/users` | `full_name, email, role, unit_id` | `Page<AdminUser>`, `AdminUser` |
 | PATCH | `/users/{id}` | `status` | `AdminUser` |
 | GET | `/audit-logs` | | `Page<AuditEntry>` |

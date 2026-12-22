@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { READY, api } from "../api/client";
+import { api } from "../api/client";
 import type { Encounter, HistoryItem, Page, Patient, Triage } from "../api/types";
 import { Load, Notice } from "../components/ui";
 import { date } from "../lib/labels";
@@ -26,16 +26,16 @@ export function TriageSummary({ t }: { t: Triage }) {
 
 export function Overview({ e }: { e: Encounter }) {
   const p = useQuery({ queryKey: ["patient", e.patient.id], queryFn: () => api.get<Patient>(`/patients/${e.patient.id}`) });
-  const h = useQuery({ queryKey: ["history", e.patient.id], enabled: READY.notes, queryFn: () => api.get<Page<HistoryItem>>(`/patients/${e.patient.id}/history`) });
+  const h = useQuery({ queryKey: ["history", e.patient.id], queryFn: () => api.get<Page<HistoryItem>>(`/patients/${e.patient.id}/history`) });
   return (
     <div className="space-y-5">
       <Load q={p}>{(x) => <AllergyNotice p={x} />}</Load>
       <section className="card"><h2 className="mb-2">Triase</h2>{e.triage ? <TriageSummary t={e.triage} /> : <p className="text-soft">Triase dilewati. {e.triage_skipped_reason && `Alasan: ${e.triage_skipped_reason}`}</p>}</section>
-      {READY.notes && <section className="card"><h2 className="mb-2">Riwayat kunjungan</h2>
+      <section className="card"><h2 className="mb-2">Riwayat kunjungan</h2>
         <Load q={h}>{(d) => d.items.length ? <ul className="divide-y divide-line">{d.items.map((x) => <li key={x.encounter_id} className="py-3">
           <div className="font-semibold">{x.diagnoses.join(", ") || "Tanpa diagnosis"}</div>
           <div className="text-sm text-soft">{date(x.date)}, {x.unit}, {x.doctor}</div>{x.medications.map((m) => <div key={m}>{m}</div>)}</li>)}</ul>
-          : <p className="text-soft">Belum ada kunjungan sebelumnya di fasilitas ini.</p>}</Load></section>}
+          : <p className="text-soft">Belum ada kunjungan sebelumnya di fasilitas ini.</p>}</Load></section>
     </div>
   );
 }

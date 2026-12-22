@@ -5,7 +5,7 @@ import { Button, Load, Notice } from "../components/ui";
 import { AuditLog, PackagePage, SecurityPage, UsagePage } from "../features/admin";
 import { DevFeatures } from "../features/developer";
 import { Consultation } from "../features/consultation";
-import { Documents } from "../features/documents";
+import { Documents, ExportRecords } from "../features/documents";
 import { Home } from "../features/home";
 import { DoctorQueue, QueueBoard, TriageQueue } from "../features/queues";
 import { EditPatient, NewEncounter, NewPatient, Patients } from "../features/registration";
@@ -41,13 +41,14 @@ export const routes: RouteObject[] = [
     { element: <Only roles={["registration", "medical_records"]} />, children: [
       { path: "/pasien", element: <Patients /> }, { path: "/pasien/baru", element: <NewPatient /> }, { path: "/pasien/:patientId/ubah", element: <EditPatient /> },
     ] },
+    ...(DEMO ? [] : [{ element: <Only roles={["medical_records"]} />, children: [{ path: "/ekspor", element: <ExportRecords /> }] }]),
     { element: <Only roles={["registration"]} />, children: [
       { path: "/kunjungan/baru/:patientId", element: <NewEncounter /> }, { path: "/antrean", element: <QueueBoard /> },
     ] },
     { element: <Only roles={["nurse"]} />, children: [{ path: "/triase", element: <TriageQueue /> }, { path: "/triase/:id", element: <TriagePage /> }] },
     { element: <Only roles={["doctor"]} />, children: [
       { path: "/dokter", element: <DoctorQueue /> }, { path: "/konsultasi/:id", element: <Consultation /> },
-      ...(READY.notes ? [{ path: "/catatan/:id", element: <Review /> }, { path: "/dokumen/:id", element: <Documents /> }] : []),
+      { path: "/catatan/:id", element: <Review /> }, { path: "/dokumen/:id", element: <Documents /> },
     ] },
     { element: <Only roles={["facility_admin", "auditor"]} />, children: [{ path: "/admin/log", element: <AuditLog /> }] },
     { element: <Only roles={["facility_admin"]} />, children: [

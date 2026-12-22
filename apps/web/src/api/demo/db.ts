@@ -85,7 +85,7 @@ function seed(): Db {
       resep: [{ ...manual, nama_obat: "Amlodipine", kekuatan: "5 mg", dosis: "1 tablet", frekuensi: "1x sehari", rute: "oral", durasi: "30 hari", jumlah: "30", instruksi: "malam" }],
       tindak_lanjut: [{ ...manual, label: "Kontrol", nilai: "Kembali 30 hari lagi" }] } };
   const note = (id: string, encounter_id: string, soap: Soap, over: Partial<Note>): Note => ({
-    id, encounter_id, status: "IN_REVIEW", version: 1, origin: "AI", soap, findings: [], approved_by: null, approved_at: null, copied_at: null,
+    id, encounter_id, status: "IN_REVIEW", version: 1, origin: "AI", soap, findings: [], approved_by: null, approved_at: null, void_reason: null, simrs_outdated: false, copied_at: null,
     amend_reason: null, previous_id: null, next_id: null, ...over,
   });
   const grant = (id: string, feature: Feature, facility_id: string, unit_id: string | null, days: number, reason: string): DbEntitlement =>
