@@ -1,23 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { api } from "../api/client";
-import type { EncounterStatus, EncounterSummary, Page } from "../api/types";
+import { READY, api } from "../api/client";
+import type { EncounterStatus, EncounterSummary } from "../api/types";
 import { useSession } from "../app/session";
 import { AiBadge, Badge, ButtonLink, Empty, Load, PageHead, StatusBadge } from "../components/ui";
 import { person, time } from "../lib/labels";
 
 export const useQueue = (unitId: string | null) => useQuery({
   queryKey: ["encounters", unitId], refetchInterval: 5000,
-  queryFn: () => api.get<Page<EncounterSummary>>(`/encounters${unitId ? `?unit_id=${unitId}` : ""}`),
+  queryFn: () => api.all<EncounterSummary>(`/encounters${unitId ? `?unit_id=${unitId}` : ""}`),
 });
 
+/** Kunjungan yang masih di tangan perawat. Server memulai kunjungan baru dari TERDAFTAR. */
+export const BEFORE_DOCTOR: EncounterStatus[] = ["TERDAFTAR", "MENUNGGU_TRIASE", "TRIASE"];
 export const nurseAction = (e: EncounterSummary) =>
-  e.status === "MENUNGGU_TRIASE" || e.status === "TRIASE"
+  BEFORE_DOCTOR.includes(e.status)
     ? <ButtonLink to={`/triase/${e.id}`} variant="primary">{e.status === "TRIASE" ? "Lanjutkan" : "Mulai triase"}</ButtonLink> : null;
 
 export function doctorAction(e: EncounterSummary) {
   if (e.status === "MENUNGGU_DOKTER") return <ButtonLink to={`/konsultasi/${e.id}`} variant="primary">Buka pasien</ButtonLink>;
   if (e.status === "KONSULTASI") return <ButtonLink to={`/konsultasi/${e.id}`} variant="primary">Lanjutkan</ButtonLink>;
+  if (!READY.notes) return null;
   if (e.status === "MENUNGGU_REVIEW") return <ButtonLink to={`/catatan/${e.id}`} variant="primary">Periksa catatan</ButtonLink>;
   if (e.status === "SELESAI") return <ButtonLink to={`/catatan/${e.id}`}>Lihat catatan</ButtonLink>;
   return null;
@@ -54,7 +57,7 @@ export function TriageQueue() {
   const q = useQueue(unitId);
   return (<>
     <PageHead title="Antrean triase" sub={units.find((u) => u.id === unitId)?.name} />
-    <Load q={q}>{(d) => <QueueList items={d.items.filter((e) => ["TRIASE", "MENUNGGU_TRIASE"].includes(e.status)).sort(byProgress)} action={nurseAction}
+    <Load q={q}>{(d) => <QueueList items={d.items.filter((e) => BEFORE_DOCTOR.includes(e.status)).sort(byProgress)} action={nurseAction}
       empty="Tidak ada pasien yang menunggu triase." />}</Load>
   </>);
 }
@@ -66,8 +69,11 @@ export function DoctorQueue() {
     <PageHead title="Antrean dokter" sub={units.find((u) => u.id === unitId)?.name} />
     <Load q={q}>{(d) => {
       const mine = d.items.filter((e) => e.doctor.id === me.user.id).sort(byProgress);
+      const others = d.items.filter((e) => e.doctor.id !== me.user.id && e.status === "MENUNGGU_DOKTER");
       return (<>
         <QueueList items={mine.filter((e) => !["SELESAI", "BATAL"].includes(e.status))} action={doctorAction} empty="Belum ada pasien yang menunggu." />
+        {others.length > 0 && <><h2 className="mb-2 mt-8">Menunggu dokter lain di poli ini</h2>
+          <QueueList items={others} empty="" action={(e) => <><span className="mr-3 text-sm text-soft">{e.doctor.full_name}</span><ButtonLink to={`/konsultasi/${e.id}`}>Lihat</ButtonLink></>} /></>}
         <h2 className="mb-2 mt-8">Selesai hari ini</h2>
         <QueueList items={mine.filter((e) => e.status === "SELESAI")} action={doctorAction} empty="Belum ada kunjungan yang selesai." />
       </>);

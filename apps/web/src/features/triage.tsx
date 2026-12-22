@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { api } from "../api/client";
+import { READY, api } from "../api/client";
 import type { AllergyStatus, Encounter, Patient, Triage, TriageField, VitalKey } from "../api/types";
 import { useAction, useFeature } from "../app/session";
 import { ConsentPanel, JobSteps, Recorder, useJob } from "../components/recorder";
@@ -17,7 +17,7 @@ export function TriagePage() {
     (_, b) => { if (b.to === "MENUNGGU_DOKTER") { toast("Triase dilewati. Pasien masuk antrean dokter."); go("/"); } });
   return <Load q={q}>{(e) => (<>
     <PatientBar e={e} />
-    {e.status === "MENUNGGU_TRIASE" ? (
+    {["TERDAFTAR", "MENUNGGU_TRIASE"].includes(e.status) ? (
       <div className="card max-w-2xl space-y-4">
         <h1>Mulai triase</h1><p>Cocokkan nama dan tanggal lahir dengan pasien di depan Anda.</p>
         <div className="flex flex-wrap gap-2"><Button variant="primary" disabled={move.isPending} onClick={() => move.mutate({ to: "TRIASE" })}>Identitas cocok, mulai triase</Button>
@@ -31,7 +31,7 @@ export function TriagePage() {
 type Row = { text: string; source: "AI" | "MANUAL"; quote?: string; confirm: boolean };
 const EMPTY: Row = { text: "", source: "MANUAL", confirm: false };
 const toRow = <T extends string | number>(f: TriageField<T> | null | undefined): Row =>
-  f ? { text: typeof f.value === "number" ? formatNumber(f.value) : String(f.value), source: f.source, quote: f.quote, confirm: !!f.needs_confirmation } : EMPTY;
+  f ? { text: typeof f.value === "number" ? formatNumber(f.value) : String(f.value), source: f.source, quote: f.quote ?? undefined, confirm: !!f.needs_confirmation } : EMPTY;
 
 const SourceNote = ({ row }: { row: Row }) => row.text ? (
   <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">{row.source === "AI" ? <Badge tone="ai">Diisi AI</Badge> : <span className="text-soft">Diisi manual</span>}
@@ -39,7 +39,7 @@ const SourceNote = ({ row }: { row: Row }) => row.text ? (
 
 function TriageForm({ e }: { e: Encounter }) {
   const go = useNavigate(), toast = useToast();
-  const voice = useFeature(e.unit.id, "scribe.triage");
+  const voice = useFeature(e.unit.id, "scribe.triage") && READY.ai;
   const patient = useQuery({ queryKey: ["patient", e.patient.id], queryFn: () => api.get<Patient>(`/patients/${e.patient.id}`) });
   const [vit, setVit] = useState(() => Object.fromEntries(VITALS.map((v) => [v.key, toRow(e.triage?.vitals[v.key])])) as Record<VitalKey, Row>);
   const [complaint, setComplaint] = useState(() => toRow(e.triage?.chief_complaint));
@@ -71,7 +71,7 @@ function TriageForm({ e }: { e: Encounter }) {
     const body: Triage = {
       vitals: Object.fromEntries(VITALS.filter((v) => vit[v.key].text).map((v) => [v.key, field(vit[v.key], parseNumber(vit[v.key].text)!)])),
       chief_complaint: field(complaint, complaint.text.trim()), notes, confirmed_at: null, confirmed_by: null,
-      allergy_status: known.length ? "present" : allergy || "unknown", allergies: allergies.filter((a) => a.substance.trim()),
+      allergy_status: known.length ? "present" : allergy || "unknown", allergies: [...known.map(({ substance, reaction }) => ({ substance, reaction })), ...allergies.filter((a) => a.substance.trim())],
     };
     await api.put(`/encounters/${e.id}/triage`, body);
     return api.post<Encounter>(`/encounters/${e.id}/triage/confirm`);

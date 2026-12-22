@@ -8,7 +8,7 @@ const code = (p: Promise<unknown>) => p.then(() => "ok", (e: { code: string }) =
 beforeEach(() => { resetDb(); setSession(null); });
 
 describe("izin", () => {
-  it("menolak tanpa sesi", async () => expect(await code(handle("GET", "/patients"))).toBe("UNAUTHENTICATED"));
+  it("menolak tanpa sesi", async () => expect(await code(handle("GET", "/patients"))).toBe("NOT_AUTHENTICATED"));
   it("menyembunyikan isi klinis dari pendaftaran", async () => {
     await as("pendaftaran");
     expect(await handle("GET", "/encounters/enc-2")).toMatchObject({ triage: null, note_id: null });
@@ -30,6 +30,12 @@ describe("izin", () => {
 });
 
 describe("alur", () => {
+  it("tidak memberi data alergi ke pendaftaran, dan tidak meloloskan NIK yang sama", async () => {
+    await as("pendaftaran");
+    expect(await handle("GET", "/patients/pat-2")).toMatchObject({ allergy_status: null, allergies: [] });
+    const b = { full_name: "Orang Lain", birth_date: "1980-01-01", sex: "male", nik: "3273010000000003", duplicate_confirmed: true };
+    expect(await code(handle("POST", "/patients", b))).toBe("DUPLICATE_NIK");
+  });
   it("mendeteksi pasien yang mungkin sama", async () => {
     await as("pendaftaran");
     const b = { full_name: "siti rahmawati", birth_date: "1992-05-14", sex: "female" };

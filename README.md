@@ -14,7 +14,8 @@ Tidak ada yang tersimpan sebelum dokter menekan **Setujui & simpan**.
 ## Alur klinik lengkap (mode demo)
 
 Setelah `run.bat` berjalan, buka http://127.0.0.1:8000/static/app/index.html untuk mencoba alur dari login sampai surat, per peran.
-Data di sana fiktif dan hanya tersimpan di browser. Rinciannya di [apps/web](apps/web/README.md). Prototipe lama tetap di http://127.0.0.1:8000.
+Data di sana fiktif dan hanya tersimpan di browser. Versi yang tersambung ke database
+ada di http://127.0.0.1:8000/static/app/klinik.html, dan belum mencakup rekaman serta SOAP. Rinciannya di [apps/web](apps/web/README.md). Prototipe lama tetap di http://127.0.0.1:8000.
 
 ## Alur (mengikuti rancangan "Cara Kerja Asisten Dokter AI")
 

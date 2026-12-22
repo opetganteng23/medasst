@@ -1,6 +1,7 @@
 # Kontrak API R1 (usulan sisi web)
 
-Status: **usulan**, ditulis dari MTS v0.5 bagian 14. Tipe lengkapnya di `apps/web/src/api/types.ts`.
+Status: login, pasien, kunjungan, triase, pengguna, fasilitas, hak fitur, dan log aktivitas **sudah mengikuti server**. Sisanya masih
+usulan dari MTS v0.5 bagian 14. Tipe lengkapnya di `apps/web/src/api/types.ts`.
 Contoh perilakunya di `apps/web/src/api/demo/`, yaitu server tiruan di browser yang mengikuti kontrak ini.
 Setelah server menerbitkan OpenAPI, OpenAPI itulah acuannya.
 
@@ -24,8 +25,8 @@ Setelah server menerbitkan OpenAPI, OpenAPI itulah acuannya.
 | GET | `/units` | | `Page<Unit>` |
 | GET | `/facilities/{id}` | | `Facility` |
 | PATCH | `/facilities/{id}` | sebagian `Facility` | `Facility` |
-| GET | `/patients?q=` | nama, No. RM, atau tanggal lahir | `Page<Patient>` |
-| POST | `/patients` | `PatientInput` | `Patient`, atau 409 `POSSIBLE_DUPLICATE` dengan `fields.candidates` |
+| GET | `/patients?q=` | minimal 2 huruf: nama, No. RM, NIK, atau tanggal lahir | `Page<Patient>` |
+| POST | `/patients` | `PatientInput` | `Patient`, atau 409 dengan `fields.candidates`: `POSSIBLE_DUPLICATE` bisa dilewati dengan `duplicate_confirmed`, `DUPLICATE_NIK` tidak |
 | GET | `/patients/{id}` | | `Patient` |
 | GET | `/patients/{id}/history` | | `Page<HistoryItem>` |
 | GET | `/encounters?unit_id=&date=` | | `Page<EncounterSummary>` |

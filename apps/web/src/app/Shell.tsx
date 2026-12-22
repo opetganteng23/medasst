@@ -1,28 +1,28 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { DEMO, api } from "../api/client";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { DEMO, READY, api } from "../api/client";
 import type { Role } from "../api/types";
 import { useToast } from "../components/ui";
 import { ROLE } from "../lib/labels";
 import { Logo } from "./Login";
-import { useSession } from "./session";
+import { setMe, useSession } from "./session";
 
-const MENU: { to: string; label: string; roles: (Role | "platform_admin")[] }[] = [
-  { to: "/", label: "Beranda", roles: ["registration", "nurse", "doctor", "facility_admin"] },
-  { to: "/pasien", label: "Pasien", roles: ["registration"] },
+const MENU: { to: string; label: string; roles: (Role | "platform_admin")[]; ready?: boolean }[] = [
+  { to: "/", label: "Beranda", roles: ["registration", "nurse", "doctor", "facility_admin", "medical_records", "manager", "auditor"] },
+  { to: "/pasien", label: "Pasien", roles: ["registration", "medical_records"] },
   { to: "/antrean", label: "Papan antrean", roles: ["registration"] },
   { to: "/triase", label: "Antrean triase", roles: ["nurse"] },
   { to: "/dokter", label: "Antrean dokter", roles: ["doctor"] },
-  { to: "/admin/penggunaan", label: "Penggunaan", roles: ["facility_admin"] },
+  { to: "/admin/penggunaan", label: "Penggunaan", roles: ["facility_admin"], ready: READY.usage },
   { to: "/admin/paket", label: "Paket dan fitur", roles: ["facility_admin"] },
   { to: "/admin/pengguna", label: "Pengguna dan role", roles: ["facility_admin"] },
   { to: "/admin/fasilitas", label: "Fasilitas dan poli", roles: ["facility_admin"] },
-  { to: "/admin/keamanan", label: "Keamanan", roles: ["facility_admin"] },
-  { to: "/admin/log", label: "Log aktivitas", roles: ["facility_admin"] },
+  { to: "/admin/keamanan", label: "Keamanan", roles: ["facility_admin"], ready: READY.security },
+  { to: "/admin/log", label: "Log aktivitas", roles: ["facility_admin", "auditor"] },
   { to: "/dev/fitur", label: "Hak fitur", roles: ["platform_admin"] },
-  { to: "/dev/penggunaan", label: "Penggunaan semua RS", roles: ["platform_admin"] },
-  { to: "/dev/keamanan", label: "Keamanan", roles: ["platform_admin"] },
+  { to: "/dev/penggunaan", label: "Penggunaan semua RS", roles: ["platform_admin"], ready: READY.usage },
+  { to: "/dev/keamanan", label: "Keamanan", roles: ["platform_admin"], ready: READY.security },
 ];
 
 export function Shell() {
@@ -30,12 +30,12 @@ export function Shell() {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient(), go = useNavigate(), loc = useLocation(), toast = useToast();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
-  const menu = MENU.filter((m) => m.roles.some((r) => (r === "platform_admin" ? me.platform_admin : is(r))));
+  const menu = MENU.filter((m) => m.ready !== false && m.roles.some((r) => (r === "platform_admin" ? me.platform_admin : is(r))));
   const role = me.platform_admin ? ROLE.platform_admin : ROLE[me.memberships[0]?.role];
 
   async function logout() {
     try { await api.post("/auth/logout"); } catch (e) { return toast((e as Error).message, true); }
-    qc.clear(); qc.setQueryData(["me"], null); go("/masuk", { replace: true });
+    setMe(qc, null); go("/masuk", { replace: true });
   }
   async function reset() {
     (await import("../api/demo/db")).resetDb();
@@ -62,6 +62,7 @@ export function Shell() {
             )}
             <div className="font-semibold">{me.user.full_name}</div>
             <div className="text-white/80">{role}{me.organization && `, ${me.organization.name}`}</div>
+            {!DEMO && <Link to="/profil" className="mr-5 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Akun saya</Link>}
             <button type="button" onClick={logout} className="mt-2 min-h-11 font-semibold underline underline-offset-4">Keluar</button>
           </div>
         </div>

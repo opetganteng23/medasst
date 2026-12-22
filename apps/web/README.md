@@ -9,6 +9,15 @@ Buka dua tab untuk memainkan dua peran sekaligus: login berlaku per tab, datanya
 
 **Mode demo.** Semua data ada di browser itu saja, hasil AI adalah contoh, dan mikrofon tidak dipakai. Jangan isi data pasien asli.
 
+## Memakai server dan database
+
+http://127.0.0.1:8000/static/app/klinik.html memakai tampilan yang sama, tetapi datanya tersimpan di PostgreSQL. Siapkan database dan
+akunnya dulu lewat `docs/PANDUAN_POSTGRESQL.md`, lalu `isi-simulasi.bat` untuk akun contoh.
+
+Yang sudah tersambung: login, verifikasi dua langkah, password, pasien, kunjungan, triase, pengguna, poli, jadwal, paket, hak fitur, dan
+log aktivitas. Rekaman, catatan SOAP, surat, dashboard penggunaan, dan dashboard keamanan masih hanya ada di mode demo. Daftarnya di
+`READY` (`src/api/client.ts`). Halaman ini tidak pernah beralih sendiri ke data demo saat server mati.
+
 ## Mengembangkan
 
 ```
@@ -16,10 +25,11 @@ npm ci
 npm run dev        # server pengembangan
 npm run build      # hasilnya ke medasst/static/app, ikut di-commit
 npm test
-npm run e2e        # perlu npm run build lebih dulu
+npm run e2e        # mode demo, perlu npm run build lebih dulu
+npm run e2e:server # klinik.html dengan server dan PostgreSQL, perlu TEST_PG_PASSWORD
 ```
 
 - `src/api/types.ts`: kontrak dengan server, dijelaskan di `docs/KONTRAK_API.md`.
 - `src/api/demo/`: server tiruan di browser. Role, status, dan hak fitur diperiksa di sana seperti di server sebenarnya.
 - `src/features/`: layar per bagian.
-- `VITE_API=http npm run build` memakai server sebenarnya di `/api/v1`. Belum bisa dipakai sampai semua endpoint di kontrak tersedia.
+- `VITE_API=http npm run dev` memakai server sebenarnya di port 8000.
