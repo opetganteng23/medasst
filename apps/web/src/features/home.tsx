@@ -24,7 +24,7 @@ export function Home() {
     pick={() => true} row={(e) => <span className="flex flex-wrap"><ResumeButton e={e} /><HoldButton e={e} /><CancelButton e={e} /></span>} heading="Antrean" empty="Belum ada pasien hari ini. Mulai dari Daftarkan kunjungan." />;
   if (is("nurse")) return <ClinicHome title="Triase hari ini" pick={(e) => BEFORE_DOCTOR.includes(e.status) || e.status === "DITUNDA"} row={nurseAction}
     heading="Pasien berikutnya" empty="Tidak ada pasien yang menunggu triase." />;
-  if (!is("doctor")) return <PageHead title={me.user.full_name} sub={me.organization?.name} action={is("medical_records") ? <ButtonLink to="/pasien" variant="primary">Cari pasien</ButtonLink> : is("auditor") && <ButtonLink to="/admin/log" variant="primary">Buka log aktivitas</ButtonLink>} />;
+  if (!is("doctor")) return <PageHead title={me.user.full_name} sub={me.organization?.name} action={is("medical_records") ? <ButtonLink to="/pasien" variant="primary">Cari pasien</ButtonLink> : is("manager") ? <ButtonLink to="/admin/penggunaan" variant="primary">Buka penggunaan</ButtonLink> : is("auditor") && <ButtonLink to="/admin/log" variant="primary">Buka log aktivitas</ButtonLink>} />;
   return <ClinicHome title="Praktik hari ini" pick={(e) => e.doctor.id === me.user.id && ["KONSULTASI", "MENUNGGU_REVIEW", "MENUNGGU_DOKTER", "DITUNDA"].includes(e.status)}
     row={doctorAction} heading="Perlu Anda kerjakan" empty="Belum ada pasien yang menunggu." />;
 }

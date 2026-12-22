@@ -52,11 +52,11 @@ export const routes: RouteObject[] = [
       { path: "/dokter", element: <DoctorQueue /> }, { path: "/konsultasi/:id", element: <Consultation /> },
       { path: "/catatan/:id", element: <Review /> }, { path: "/dokumen/:id", element: <Documents /> },
     ] },
-    { element: <Only roles={["facility_admin", "auditor"]} />, children: [{ path: "/admin/log", element: <AuditLog /> }] },
+    { element: <Only roles={["facility_admin", "auditor"]} />, children: [{ path: "/admin/log", element: <AuditLog /> }, { path: "/admin/keamanan", element: <SecurityPage key="rs" /> }] },
+    { element: <Only roles={["facility_admin", "manager", "auditor"]} />, children: [{ path: "/admin/penggunaan", element: <UsagePage key="rs" /> }] },
     { element: <Only roles={["facility_admin"]} />, children: [
-      { path: "/admin/penggunaan", element: <UsagePage key="rs" /> }, { path: "/admin/paket", element: <PackagePage /> },
+      { path: "/admin/paket", element: <PackagePage /> },
       { path: "/admin/pengguna", element: <Users /> }, { path: "/admin/fasilitas", element: <FacilitySettings /> },
-      { path: "/admin/keamanan", element: <SecurityPage key="rs" /> },
     ] },
     { element: <Only roles={["platform_admin"]} />, children: [
       { path: "/dev/fitur", element: <DevFeatures /> }, { path: "/dev/penggunaan", element: <UsagePage key="dev" all /> },

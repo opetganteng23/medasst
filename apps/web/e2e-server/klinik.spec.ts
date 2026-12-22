@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
 const PASSWORD = "simulasi-e2e-1234";
@@ -316,7 +317,20 @@ test("admin RS memasang MFA, mengundang dokter, dan mengatur poli", async ({ pag
   await expect(page.getByText("Mati")).toBeVisible();
   await menu(page, "Log aktivitas");
   await expect(page.getByRole("cell", { name: "feature.toggle" })).toBeVisible();
-  await expect(page.getByRole("navigation").getByRole("link", { name: "Keamanan" })).toBeHidden();    // belum ada di server
+  await menu(page, "Penggunaan");
+  await expect(page.getByRole("heading", { name: "Jam ramai" })).toBeVisible();
+  for (const [name, file] of [["Unduh Excel", ".xlsx"], ["Unduh PowerPoint", ".pptx"]]) {
+    const saved = page.waitForEvent("download");
+    await button(page, name).click();
+    const d = await saved;
+    expect(d.suggestedFilename()).toContain(file);
+    expect(readFileSync(await d.path()).subarray(0, 2).toString()).toBe("PK");     // berkas Office utuh, bukan halaman galat
+  }
+  await menu(page, "Keamanan");
+  await expect(page.getByText("Akun aktif tanpa verifikasi dua langkah")).toBeVisible();
+  const saved = page.waitForEvent("download");
+  await button(page, "Unduh Excel").click();
+  expect((await saved).suggestedFilename()).toContain(".xlsx");
 
   // Masuk lagi memakai kode cadangan, lalu undangan dibuka oleh dokternya.
   await login(page, "admin");
@@ -348,6 +362,10 @@ test("developer membuka dan menutup fitur", async ({ page }) => {
   await page.getByLabel("Alasan").fill("Uji coba selesai");
   await button(page, "Tutup fitur").click();
   await expect(soap.getByRole("button", { name: "Buka" })).toBeVisible();
+  await menu(page, "Penggunaan semua RS");
+  await expect(page.getByText("Biaya AI")).toBeVisible();
+  await menu(page, "Keamanan");
+  await expect(page.getByText("Akses tim Medasst")).toBeVisible();
 });
 
 test("role lain, akun sendiri, dan sesi yang berakhir", async ({ page }) => {
@@ -355,6 +373,8 @@ test("role lain, akun sendiri, dan sesi yang berakhir", async ({ page }) => {
   await expect(link(page, "Cari pasien")).toBeVisible();
   await login(page, "manajer");
   await expect(page.getByRole("heading", { name: "Manajer RS (contoh)" })).toBeVisible();
+  await link(page, "Buka penggunaan").click();
+  await expect(page.getByRole("heading", { name: "Per poli" })).toBeVisible();
   await link(page, "Akun saya").click();
   await expect(page.getByText("Perangkat ini")).toBeVisible();
   await page.goto("#/pasien");
